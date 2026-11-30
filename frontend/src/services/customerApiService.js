@@ -79,3 +79,9 @@ export const cancelCustomerBooking = async (bookingId) => {
 
   return response.data
 }
+
+// Retrieve an individual public service.
+export const getServiceById = async (serviceId) => {
+  const response = await api.get(`/services/${serviceId}`)
+  return response.data
+}

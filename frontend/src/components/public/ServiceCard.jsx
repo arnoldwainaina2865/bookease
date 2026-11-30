@@ -36,7 +36,12 @@ export default function ServiceCard({ service }) {
 
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-semibold">
-            {provider.business_name}
+            <Link
+              to={`/businesses/${provider.id}`}
+              className="hover:text-primary hover:underline"
+            >
+              {provider.business_name}
+            </Link>
             {provider.is_verified && (
               <BadgeCheck
                 size={18}

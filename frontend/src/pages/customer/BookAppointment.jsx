@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarDays, Clock3, Scissors } from 'lucide-react'
 
 import {
   getAvailableServices,
+  getServiceById,
   createCustomerBooking,
   getServiceAvailability,
 } from '../../services/customerApiService'
@@ -57,18 +58,29 @@ function BookAppointment() {
     let ignore = false
     const loadServices = async () => {
       try {
-        const data = await getAvailableServices({ page: 1, per_page: 50 })
-        if (ignore) return
-        const items = data.services || []
-        setServices(items)
         const requestedId = searchParams.get('serviceId')
+        const data = requestedId
+          ? await getServiceById(requestedId)
+          : await getAvailableServices({ page: 1, per_page: 50 })
+
+        if (ignore) return
+
+        const items = requestedId
+          ? (data.service ? [data.service] : [])
+          : (data.services || [])
+
+        setServices(items)
         setAppointmentTime('')
         setAvailability(null)
         setAvailabilityError('')
         setServiceId(items.some((item) => String(item.id) === requestedId) ? requestedId : '')
         setRefreshKey((value) => value + 1)
       } catch (err) {
-        if (!ignore) setError(err.response?.data?.message || 'Unable to load available services.')
+        if (!ignore) {
+          setServices([])
+          setServiceId('')
+          setError(err.response?.data?.message || 'Unable to load available services.')
+        }
       } finally {
         if (!ignore) setLoading(false)
       }

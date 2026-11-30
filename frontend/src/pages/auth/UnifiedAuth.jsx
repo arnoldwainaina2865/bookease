@@ -263,6 +263,23 @@ function UnifiedAuth() {
 
             </div>
 
+          <Link
+            to="/services"
+            className="mb-6 inline-flex text-sm font-medium text-primary hover:underline"
+          >
+            ← Back to marketplace
+          </Link>
+
+          {role === 'customer' &&
+            /^[1-9][0-9]*$/.test(
+              new URLSearchParams(location.search).get('serviceId') || ''
+            ) && (
+              <div className="mb-6 rounded-card border border-border bg-primary-soft p-4 text-sm text-primary">
+                Sign in or create an account to continue booking
+                your selected service.
+              </div>
+            )}
+
           {/* Account type */}
           <div className="mb-7">
             <h2 className="mb-3 text-sm font-semibold text-foreground">

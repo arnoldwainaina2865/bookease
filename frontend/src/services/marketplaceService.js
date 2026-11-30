@@ -2,6 +2,9 @@ import api from './api'
 
 // Retrieve publicly available services.
 export async function getPublicServices({
+  minPrice = '',
+  maxPrice = '',
+  sort = 'newest',
   search = '',
   category = '',
   location = '',
@@ -13,6 +16,10 @@ export async function getPublicServices({
     page,
     per_page: perPage,
   }
+
+  if (String(minPrice).trim()) params.min_price = minPrice
+  if (String(maxPrice).trim()) params.max_price = maxPrice
+  if (sort) params.sort = sort
 
   if (search.trim()) {
     params.search = search.trim()

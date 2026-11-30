@@ -15,7 +15,7 @@ import PublicLayout from '../../components/layout/PublicLayout'
 import ServiceCard from '../../components/public/ServiceCard'
 import { getPublicServices } from '../../services/marketplaceService'
 
-function MarketplaceResults({ search, location, category, page }) {
+function MarketplaceResults({ search, location, category, page, minPrice, maxPrice, sort }) {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -25,6 +25,9 @@ function MarketplaceResults({ search, location, category, page }) {
     const controller = new AbortController()
 
     getPublicServices({
+        minPrice,
+        maxPrice,
+        sort,
       search,
       location,
       category,
@@ -45,7 +48,7 @@ function MarketplaceResults({ search, location, category, page }) {
       })
 
     return () => controller.abort()
-  }, [search, location, category, page, retry])
+  }, [search, location, category, page, minPrice, maxPrice, sort, retry])
 
   function changePage(nextPage) {
     const next = new URLSearchParams(params)
@@ -109,7 +112,7 @@ function MarketplaceResults({ search, location, category, page }) {
             No services found
           </h3>
           <p className="mt-3 text-sm text-muted">
-            Try another service, category or location.
+            Try adjusting your search, location, category or price range.
           </p>
           <Link
             to="/services"
@@ -155,7 +158,7 @@ function MarketplaceResults({ search, location, category, page }) {
   )
 }
 
-function SearchForm({ search, location, category }) {
+function SearchForm({ search, location, category, minPrice, maxPrice, sort }) {
   const [, setParams] = useSearchParams()
 
   function handleSearch(event) {
@@ -163,7 +166,7 @@ function SearchForm({ search, location, category }) {
     const data = new FormData(event.currentTarget)
     const next = new URLSearchParams()
 
-    for (const name of ['search', 'location', 'category']) {
+    for (const name of ['search', 'location', 'category', 'min_price', 'max_price', 'sort']) {
       const value = String(data.get(name) || '').trim()
       if (value) next.set(name, value)
     }
@@ -177,7 +180,7 @@ function SearchForm({ search, location, category }) {
   return (
     <form
       onSubmit={handleSearch}
-      className="mt-9 grid gap-4 rounded-[24px] border border-border bg-surface p-5 shadow-sm lg:grid-cols-[1.4fr_1fr_1fr_auto] lg:items-end"
+      className="mt-9 grid gap-4 rounded-[24px] border border-border bg-surface p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-3 lg:items-end"
     >
       <label className="space-y-2">
         <span className="flex items-center gap-2 text-xs font-semibold">
@@ -213,13 +216,69 @@ function SearchForm({ search, location, category }) {
         />
       </label>
 
+
+      <label className="space-y-2">
+        <span className="text-xs font-semibold">
+          Minimum price (KSh)
+        </span>
+        <input
+          name="min_price"
+          type="number"
+          min="0"
+          max="99999999.99"
+          step="0.01"
+          defaultValue={minPrice}
+          placeholder="No minimum"
+          className={inputClass}
+        />
+      </label>
+
+      <label className="space-y-2">
+        <span className="text-xs font-semibold">
+          Maximum price (KSh)
+        </span>
+        <input
+          name="max_price"
+          type="number"
+          min="0"
+          max="99999999.99"
+          step="0.01"
+          defaultValue={maxPrice}
+          placeholder="No maximum"
+          className={inputClass}
+        />
+      </label>
+
+      <label className="space-y-2">
+        <span className="text-xs font-semibold">Sort by</span>
+        <select
+          name="sort"
+          defaultValue={sort}
+          className={inputClass}
+        >
+          <option value="newest">Newest services</option>
+          <option value="price_asc">Lowest price</option>
+          <option value="price_desc">Highest price</option>
+          <option value="name">Service name (A–Z)</option>
+        </select>
+      </label>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 sm:col-span-2 lg:col-span-3">
+        <Link
+          to="/services"
+          className="text-sm font-medium text-muted hover:text-primary"
+        >
+          Clear filters
+        </Link>
+
       <button
         type="submit"
         className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
       >
         <Search size={18} />
-        Search
+        Find services
       </button>
+      </div>
     </form>
   )
 }
@@ -230,13 +289,29 @@ export default function Marketplace() {
   const search = params.get('search') || ''
   const location = params.get('location') || ''
   const category = params.get('category') || ''
+  const minPrice = params.get('min_price') || ''
+  const maxPrice = params.get('max_price') || ''
+  const sort = params.get('sort') || 'newest'
 
   const requestedPage = Number(params.get('page') || 1)
   const page = Number.isSafeInteger(requestedPage)
     ? Math.max(1, requestedPage)
     : 1
 
-  const filterKey = JSON.stringify([search, location, category])
+  const activeFilters = [
+    search && `Search: ${search}`,
+    location && `Location: ${location}`,
+    category && `Category: ${category}`,
+    minPrice && `From KSh ${minPrice}`,
+    maxPrice && `Up to KSh ${maxPrice}`,
+    sort !== 'newest' && ({
+      price_asc: 'Lowest price first',
+      price_desc: 'Highest price first',
+      name: 'Service name A–Z',
+    }[sort]),
+  ].filter(Boolean)
+
+  const filterKey = JSON.stringify([search, location, category, minPrice, maxPrice, sort])
 
   return (
     <PublicLayout>
@@ -264,16 +339,46 @@ export default function Marketplace() {
             search={search}
             location={location}
             category={category}
+            minPrice={minPrice}
+            maxPrice={maxPrice}
+            sort={sort}
           />
         </div>
       </section>
 
       <section className="mx-auto min-h-[50vh] max-w-7xl px-5 py-14 lg:px-8">
+        {activeFilters.length > 0 && (
+          <div className="mb-7 flex flex-wrap items-center gap-2">
+            <span className="mr-2 text-xs font-semibold text-muted">
+              Active filters
+            </span>
+
+            {activeFilters.map((filter) => (
+              <span
+                key={filter}
+                className="rounded-full border border-border bg-primary-soft px-3 py-1.5 text-xs font-medium text-primary"
+              >
+                {filter}
+              </span>
+            ))}
+
+            <Link
+              to="/services"
+              className="ml-2 text-xs font-semibold text-primary underline"
+            >
+              Clear all
+            </Link>
+          </div>
+        )}
+
         <MarketplaceResults
           key={`${filterKey}:${page}`}
           search={search}
           location={location}
           category={category}
+          minPrice={minPrice}
+          maxPrice={maxPrice}
+          sort={sort}
           page={page}
         />
       </section>

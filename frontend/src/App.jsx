@@ -5,6 +5,7 @@ import {
   Routes,
   Route,
   Navigate,
+  useLocation,
 } from 'react-router-dom'
 
 import UnifiedAuth from './pages/auth/UnifiedAuth'
@@ -75,13 +76,18 @@ function HomeRedirect() {
 // Unified authentication route.
 function AuthRoute() {
   const user = getCurrentUser()
+  const location = useLocation()
+  const serviceId = new URLSearchParams(location.search).get('serviceId')
+  const bookingDestination = /^[1-9][0-9]*$/.test(serviceId || '')
+    ? `/customer/book?serviceId=${serviceId}`
+    : '/customer/dashboard'
 
   if (isAuthenticated() && user?.role === 'provider') {
     return <Navigate to="/provider/dashboard" replace />
   }
 
   if (isAuthenticated() && user?.role === 'customer') {
-    return <Navigate to="/customer/dashboard" replace />
+    return <Navigate to={bookingDestination} replace />
   }
 
   return <UnifiedAuth />
@@ -123,6 +129,22 @@ function App() {
               }
             >
               <Marketplace />
+            </AnalyticsSuspense>
+          }
+        />
+
+
+        <Route
+          path="/businesses/:providerId"
+          element={
+            <AnalyticsSuspense
+              fallback={
+                <div role="status" className="flex min-h-screen items-center justify-center bg-background text-muted">
+                  Loading business...
+                </div>
+              }
+            >
+              <ProviderProfile />
             </AnalyticsSuspense>
           }
         />
@@ -301,4 +323,8 @@ const LandingPage = lazyAnalytics(
 
 const Marketplace = lazyAnalytics(
   () => import('./pages/public/Marketplace')
+)
+
+const ProviderProfile = lazyAnalytics(
+  () => import('./pages/public/ProviderProfile')
 )

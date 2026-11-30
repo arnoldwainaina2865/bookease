@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Scissors, Menu, X, ArrowUpRight } from 'lucide-react'
 import ThemeToggle from '../ui/ThemeToggle'
 import {
@@ -17,6 +17,14 @@ const navigation = [
 
 export default function PublicHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+
+  const isActive = (href) =>
+    href === '/'
+      ? pathname === '/'
+      : href === '/services'
+        ? pathname === '/services' || pathname.startsWith('/businesses/')
+        : false
 
   const user = getCurrentUser()
   const authenticated = isAuthenticated() &&
@@ -48,15 +56,25 @@ export default function PublicHeader() {
           aria-label="Main navigation"
           className="hidden items-center gap-7 lg:flex"
         >
-          {navigation.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="text-sm font-medium text-muted transition hover:text-primary"
-            >
-              {item.label}
-            </a>
-          ))}
+          {navigation.map((item) => {
+            const Component = item.href.includes('#') ? 'a' : Link
+            const destination = item.href.includes('#')
+              ? { href: item.href }
+              : { to: item.href }
+
+            return (
+              <Component
+                key={item.href}
+                {...destination}
+                aria-current={isActive(item.href) ? 'page' : undefined}
+                className={`text-sm font-medium transition hover:text-primary ${
+                  isActive(item.href) ? 'text-primary' : 'text-muted'
+                }`}
+              >
+                {item.label}
+              </Component>
+            )
+          })}
         </nav>
 
         <div className="flex items-center gap-3">
