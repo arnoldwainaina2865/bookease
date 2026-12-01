@@ -1,3 +1,4 @@
+import PublicBusinessLocation from '../../components/maps/PublicBusinessLocation'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
@@ -9,7 +10,7 @@ import {
 } from 'lucide-react'
 
 import api from '../../services/api'
-import PublicLayout from '../../components/layout/PublicLayout'
+import DiscoveryLayout from '../../components/layout/DiscoveryLayout'
 import ServiceCard from '../../components/public/ServiceCard'
 
 const days = [
@@ -191,6 +192,8 @@ function ProviderDetails({ providerId }) {
           </p>
         )}
       </section>
+
+      <PublicBusinessLocation provider={provider} />
     </>
   )
 }
@@ -199,8 +202,8 @@ export default function ProviderProfile() {
   const { providerId } = useParams()
 
   return (
-    <PublicLayout>
+    <DiscoveryLayout>
       <ProviderDetails key={providerId} providerId={providerId} />
-    </PublicLayout>
+    </DiscoveryLayout>
   )
 }

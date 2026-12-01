@@ -369,7 +369,7 @@ def create_booking():
         customer_notes=customer_notes
     )
 
-    
+
     try:
         # Save the booking first to generate its database ID.
         db.session.add(booking)
@@ -406,6 +406,7 @@ def create_booking():
             "id": booking.id,
             "service": service.name,
             "provider": provider.business_name,
+            "provider_details": serialize_booking_provider(provider),
             "start_at": appointment_start.isoformat() + "Z",
             "end_at": appointment_end.isoformat() + "Z",
             "status": booking.status,
@@ -413,6 +414,22 @@ def create_booking():
             "customer_notes": booking.customer_notes
         }
     }), 201
+
+def serialize_booking_provider(provider):
+    """Return public business details for a customer's appointment."""
+
+    return {
+        "id": provider.id,
+        "business_name": provider.business_name,
+        "category": provider.category,
+        "location": provider.location,
+        "latitude": provider.latitude if provider.is_available else None,
+        "longitude": provider.longitude if provider.is_available else None,
+        "is_available": provider.is_available,
+        "is_verified": provider.is_verified
+    }
+
+
 @customer_bp.route("/bookings", methods=["GET"])
 @roles_required("customer")
 def get_customer_bookings():
@@ -499,6 +516,7 @@ def get_customer_bookings():
             "id": booking.id,
             "service": booking.service.name,
             "provider": booking.provider.business_name,
+            "provider_details": serialize_booking_provider(booking.provider),
             "start_at": start_at,
             "end_at": end_at,
             "status": booking.status,
@@ -551,7 +569,7 @@ def cancel_customer_booking(booking_id):
             "message": f"Bookings with status '{booking.status}' cannot be cancelled."
         }), 400
 
-    
+
     # Prevent cancellation within 24 hours of the appointment.
     now = datetime.now(timezone.utc)
 
@@ -605,6 +623,7 @@ def cancel_customer_booking(booking_id):
             "id": booking.id,
             "service": booking.service.name,
             "provider": booking.provider.business_name,
+            "provider_details": serialize_booking_provider(booking.provider),
             "start_at": booking.start_at.isoformat() + "Z",
             "end_at": booking.end_at.isoformat() + "Z",
             "status": booking.status,

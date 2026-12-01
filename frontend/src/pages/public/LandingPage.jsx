@@ -15,6 +15,7 @@ import {
 
 import PublicLayout from '../../components/layout/PublicLayout'
 import Reveal from '../../components/public/Reveal'
+import FeaturedBusinesses from '../../components/public/FeaturedBusinesses'
 
 const categories = [
   {
@@ -201,6 +202,8 @@ export default function LandingPage() {
           })}
         </div>
       </section>
+
+      <FeaturedBusinesses />
 
       {/* How it works */}
       <section

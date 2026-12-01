@@ -1,3 +1,4 @@
+import AppointmentLocation from '../../components/maps/AppointmentLocation'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import { useConfirm } from '../../hooks/useConfirm'
 
@@ -399,6 +400,19 @@ const filteredBookings = bookings.filter((booking) => {
           </div>
 
         </div>
+
+        {booking.provider_details && (
+          <div className="mt-5">
+            <AppointmentLocation
+              provider={booking.provider_details}
+              compact
+              allowDirections={
+                ['pending', 'confirmed'].includes(booking.status) &&
+                new Date(booking.end_at).getTime() > currentTime
+              }
+            />
+          </div>
+        )}
 
         {/* Price and cancellation */}
         <div className="mt-5 flex flex-col justify-between gap-4 border-t border-border pt-5 sm:flex-row sm:items-center">

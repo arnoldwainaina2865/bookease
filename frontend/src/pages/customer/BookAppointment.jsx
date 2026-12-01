@@ -1,3 +1,4 @@
+import AppointmentLocation from '../../components/maps/AppointmentLocation'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, Clock3, Scissors } from 'lucide-react'
@@ -234,6 +235,12 @@ function BookAppointment() {
             </div>
           </div>
 
+          <div className="mt-6 text-left">
+            <AppointmentLocation
+              provider={success.provider_details}
+            />
+          </div>
+
           <Link
             to="/customer/dashboard"
             className="block w-full bg-primary hover:bg-primary-hover text-primary-foreground rounded-button py-3 mt-7 text-sm font-medium transition-colors"
@@ -356,6 +363,13 @@ function BookAppointment() {
                   </div>
                 </div>
               </div>
+            )}
+
+            {selectedService?.provider && (
+              <AppointmentLocation
+                key={selectedService.provider.id}
+                provider={selectedService.provider}
+              />
             )}
 
             <div className="space-y-6">

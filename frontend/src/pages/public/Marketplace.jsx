@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   Search,
@@ -6,20 +6,40 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  SlidersHorizontal,
+  LayoutGrid,
+  Map as MapIcon,
   SearchX,
   RefreshCw,
 } from 'lucide-react'
 
-import PublicLayout from '../../components/layout/PublicLayout'
+import DiscoveryLayout from '../../components/layout/DiscoveryLayout'
 import ServiceCard from '../../components/public/ServiceCard'
 import { getPublicServices } from '../../services/marketplaceService'
+
+const MarketplaceMap = lazy(
+  () => import('../../components/maps/MarketplaceMap')
+)
 
 function MarketplaceResults({ search, location, category, page, minPrice, maxPrice, sort }) {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [params, setParams] = useSearchParams()
+
+  const view = params.get('view') === 'map' ? 'map' : 'list'
+
+  function changeView(nextView) {
+    const next = new URLSearchParams(params)
+
+    if (nextView === 'map') {
+      next.set('view', 'map')
+    } else {
+      next.delete('view')
+    }
+
+    setParams(next)
+  }
+
 
   useEffect(() => {
     const controller = new AbortController()
@@ -92,7 +112,7 @@ function MarketplaceResults({ search, location, category, page, minPrice, maxPri
 
   return (
     <>
-      <div className="mb-7 flex items-center justify-between gap-4">
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-heading text-2xl font-bold">
             Available services
@@ -102,7 +122,31 @@ function MarketplaceResults({ search, location, category, page, minPrice, maxPri
           </p>
         </div>
 
-        <SlidersHorizontal size={21} className="text-muted" />
+        <div
+          role="group"
+          aria-label="Marketplace view"
+          className="inline-flex shrink-0 rounded-xl border border-border bg-surface p-1"
+        >
+          {[
+            { value: 'list', label: 'List', Icon: LayoutGrid },
+            { value: 'map', label: 'Map', Icon: MapIcon },
+          ].map(({ value, label, Icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={view === value}
+              onClick={() => changeView(value)}
+              className={`inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                view === value
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted hover:bg-surface-muted'
+              }`}
+            >
+              <Icon size={17} />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {services.length === 0 ? (
@@ -121,6 +165,19 @@ function MarketplaceResults({ search, location, category, page, minPrice, maxPri
             Clear filters
           </Link>
         </div>
+      ) : view === 'map' ? (
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="flex h-96 items-center justify-center rounded-card border border-border bg-surface-muted text-sm text-muted"
+            >
+              Loading marketplace map...
+            </div>
+          }
+        >
+          <MarketplaceMap services={services} />
+        </Suspense>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((service) => (
@@ -159,7 +216,7 @@ function MarketplaceResults({ search, location, category, page, minPrice, maxPri
 }
 
 function SearchForm({ search, location, category, minPrice, maxPrice, sort }) {
-  const [, setParams] = useSearchParams()
+  const [params, setParams] = useSearchParams()
 
   function handleSearch(event) {
     event.preventDefault()
@@ -169,6 +226,10 @@ function SearchForm({ search, location, category, minPrice, maxPrice, sort }) {
     for (const name of ['search', 'location', 'category', 'min_price', 'max_price', 'sort']) {
       const value = String(data.get(name) || '').trim()
       if (value) next.set(name, value)
+    }
+
+    if (params.get('view') === 'map') {
+      next.set('view', 'map')
     }
 
     setParams(next)
@@ -314,7 +375,7 @@ export default function Marketplace() {
   const filterKey = JSON.stringify([search, location, category, minPrice, maxPrice, sort])
 
   return (
-    <PublicLayout>
+    <DiscoveryLayout>
       <section className="border-b border-border bg-surface-muted">
         <div className="mx-auto max-w-7xl px-5 py-16 lg:px-8">
           <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-primary">
@@ -382,6 +443,6 @@ export default function Marketplace() {
           page={page}
         />
       </section>
-    </PublicLayout>
+    </DiscoveryLayout>
   )
 }

@@ -42,6 +42,20 @@ class Provider(db.Model):
         nullable=False
     )
 
+    # Optional geographical coordinates
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "(latitude IS NULL AND longitude IS NULL) OR "
+            "(latitude IS NOT NULL AND longitude IS NOT NULL "
+            "AND latitude BETWEEN -90 AND 90 "
+            "AND longitude BETWEEN -180 AND 180)",
+            name="ck_provider_coordinates"
+        ),
+    )
+
     # Business status
     is_verified = db.Column(
         db.Boolean,
@@ -97,7 +111,7 @@ class Provider(db.Model):
         cascade="all, delete-orphan"
     )
 
-    
+
 
     def __repr__(self):
         return f"<Provider {self.business_name}>"

@@ -1,5 +1,7 @@
+import BusinessListingCard from '../../components/provider/BusinessListingCard'
+import { useLocation } from 'react-router-dom'
 
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import {
   Clock,
@@ -10,6 +12,8 @@ import {
   AlertCircle,
 } from 'lucide-react'
 
+
+
 import DashboardLayout from '../../components/layout/DashboardLayout'
 
 import {
@@ -17,6 +21,10 @@ import {
   updateProviderBusinessHours,
 } from '../../services/businessHoursService'
 
+
+const BusinessLocationEditor = lazy(
+  () => import('../../components/maps/BusinessLocationEditor')
+)
 
 const DAYS = [
   'Monday',
@@ -62,6 +70,7 @@ function normalizeSchedule(businessHours = []) {
 
 
 function Settings() {
+  const { hash } = useLocation()
   const [schedule, setSchedule] = useState([])
   const [originalSchedule, setOriginalSchedule] = useState([])
 
@@ -230,6 +239,18 @@ function Settings() {
     JSON.stringify(originalSchedule)
 
 
+  useEffect(() => {
+    if (
+      loading ||
+      loadError ||
+      hash !== '#business-location'
+    ) return
+
+    document
+      .getElementById('business-location')
+      ?.scrollIntoView({ block: 'start' })
+  }, [hash, loading, loadError])
+
   if (loading) {
     return (
       <DashboardLayout>
@@ -300,6 +321,25 @@ function Settings() {
           </p>
         </header>
 
+
+        <div className="max-w-5xl">
+          <BusinessListingCard />
+        </div>
+
+        <div
+          id="business-location"
+          className="scroll-mt-24"
+        >
+        <Suspense
+          fallback={
+            <div className="max-w-5xl rounded-card border border-border bg-surface p-8 text-sm text-muted">
+              Loading business location settings...
+            </div>
+          }
+        >
+          <BusinessLocationEditor />
+        </Suspense>
+        </div>
 
         {/* Business hours card */}
         <form

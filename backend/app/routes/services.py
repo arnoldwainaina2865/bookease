@@ -147,6 +147,8 @@ def get_services():
                 "business_name": provider.business_name,
                 "category": provider.category,
                 "location": provider.location,
+                "latitude": provider.latitude,
+                "longitude": provider.longitude,
                 "is_verified": provider.is_verified
             }
         })
@@ -403,6 +405,8 @@ def serialize_public_provider(provider):
         "business_name": provider.business_name,
         "category": provider.category,
         "location": provider.location,
+        "latitude": provider.latitude,
+        "longitude": provider.longitude,
         "is_verified": provider.is_verified
     }
 

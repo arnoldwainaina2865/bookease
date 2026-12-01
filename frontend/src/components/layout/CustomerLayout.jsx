@@ -4,6 +4,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 
 import {
   LayoutDashboard,
+  Compass,
   CalendarDays,
   PlusCircle,
   Scissors,
@@ -29,6 +30,11 @@ const navigation = [
     label: 'Overview',
     path: '/customer/dashboard',
     icon: LayoutDashboard,
+  },
+  {
+    label: 'Discover services',
+    path: '/services',
+    icon: Compass,
   },
   {
     label: 'My Bookings',

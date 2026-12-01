@@ -1,3 +1,4 @@
+import math
 
 from decimal import Decimal, InvalidOperation
 
@@ -49,6 +50,8 @@ def serialize_provider(provider):
         "category": provider.category,
         "business_phone": provider.business_phone,
         "location": provider.location,
+        "latitude": provider.latitude,
+        "longitude": provider.longitude,
         "is_verified": provider.is_verified,
         "is_available": provider.is_available
     }
@@ -132,7 +135,9 @@ def update_provider_profile():
         "description",
         "category",
         "business_phone",
-        "location"
+        "location",
+        "latitude",
+        "longitude"
     ]
 
     unsupported_fields = set(data.keys()) - set(allowed_fields)
@@ -150,6 +155,37 @@ def update_provider_profile():
             "message": "Provide at least one field to update."
         }), 400
 
+    # Coordinates must be supplied as a complete pair.
+    has_latitude = "latitude" in data
+    has_longitude = "longitude" in data
+
+    if has_latitude != has_longitude:
+        return jsonify({
+            "success": False,
+            "message": "Latitude and longitude must be supplied together."
+        }), 400
+
+    if has_latitude:
+        latitude = data["latitude"]
+        longitude = data["longitude"]
+
+        if latitude is None and longitude is None:
+            pass
+        else:
+            for value, limit, field in [
+                (latitude, 90, "latitude"),
+                (longitude, 180, "longitude")
+            ]:
+                if (
+                    type(value) not in (int, float)
+                    or not -limit <= value <= limit
+                    or not math.isfinite(value)
+                ):
+                    return jsonify({
+                        "success": False,
+                        "message": f"Invalid {field}."
+                    }), 400
+
     required_fields = [
         "business_name",
         "category",
@@ -157,6 +193,9 @@ def update_provider_profile():
     ]
 
     for field in allowed_fields:
+
+        if field in ("latitude", "longitude"):
+            continue
 
         if field not in data:
             continue
@@ -179,7 +218,17 @@ def update_provider_profile():
         if value is not None:
             value = value.strip()
 
+        if field == "location" and len(value or "") > 255:
+            return jsonify({
+                "success": False,
+                "message": "Business address cannot exceed 255 characters."
+            }), 400
+
         setattr(provider, field, value or None)
+
+    if has_latitude:
+        provider.latitude = latitude
+        provider.longitude = longitude
 
     try:
         db.session.commit()
@@ -1145,9 +1194,9 @@ def reject_provider_booking(booking_id):
             )
         }), 400
 
-    
+
     # Change booking status without deleting the record
-    
+
     booking.status = "rejected"
 
     try:
@@ -1238,7 +1287,7 @@ def complete_provider_booking(booking_id):
             "current_time_utc": now_utc.isoformat()
         }), 400
 
-    
+
     # Mark booking as completed
     booking.status = "completed"
 

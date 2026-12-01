@@ -1,3 +1,4 @@
+import BusinessListingCard from '../../components/provider/BusinessListingCard'
 
 import { useEffect, useState } from 'react'
 import {
@@ -235,6 +236,9 @@ const stats = [
             />
           ))}
         </section>
+
+        {/* Public business listing */}
+        <BusinessListingCard />
 
         {/* Recent bookings */}
         <section className="overflow-hidden rounded-card border border-border bg-surface">

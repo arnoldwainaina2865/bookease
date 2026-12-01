@@ -4,7 +4,15 @@ import { useConfirm } from '../../hooks/useConfirm'
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarDays, Clock3, MapPin, Scissors } from 'lucide-react'
+import {
+  CalendarDays,
+  Clock3,
+  MapPin,
+  Scissors,
+  Compass,
+  Map,
+  ArrowUpRight,
+} from 'lucide-react'
 
 import { getCurrentUser } from '../../services/authService'
 import {
@@ -148,6 +156,45 @@ const [cancellingBookingId, setCancellingBookingId] = useState(null)
   </div>
 )}
 
+
+        <section className="mb-8 grid gap-4 md:grid-cols-2">
+          <Link
+            to="/services"
+            className="group flex items-center gap-4 rounded-card border border-border bg-surface p-5 transition hover:border-primary hover:shadow-card"
+          >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <Compass size={24} />
+            </div>
+
+            <div className="flex-1">
+              <h2 className="font-semibold">Explore all services</h2>
+              <p className="mt-1 text-sm text-muted">
+                Discover businesses, compare prices and book services.
+              </p>
+            </div>
+
+            <ArrowUpRight size={19} className="shrink-0 text-primary" />
+          </Link>
+
+          <Link
+            to="/services?view=map"
+            className="group flex items-center gap-4 rounded-card border border-border bg-surface p-5 transition hover:border-primary hover:shadow-card"
+          >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <Map size={24} />
+            </div>
+
+            <div className="flex-1">
+              <h2 className="font-semibold">Explore map</h2>
+              <p className="mt-1 text-sm text-muted">
+                Discover business locations and plan your visit.
+              </p>
+            </div>
+
+            <ArrowUpRight size={19} className="shrink-0 text-primary" />
+          </Link>
+        </section>
+
         <section className="mb-8 grid grid-cols-2 gap-3 sm:gap-5">
           <div className="min-w-0 rounded-card border border-border bg-surface p-3 sm:p-6">
             <div className="flex items-center justify-between gap-2">
@@ -234,9 +281,15 @@ const [cancellingBookingId, setCancellingBookingId] = useState(null)
                       {service.provider?.location || 'Location not specified'}
                     </div>
 
-                    <p className="text-xs text-foreground font-medium">
-                      {service.provider?.business_name}
-                    </p>
+                    {service.provider?.id && (
+                      <Link
+                        to={`/businesses/${service.provider.id}`}
+                        className="flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                      >
+                        {service.provider.business_name}
+                        <ArrowUpRight size={14} />
+                      </Link>
+                    )}
 
                     <Link
   to={`/customer/book?serviceId=${service.id}`}

@@ -48,6 +48,25 @@ function ResetPassword() {
   const passwordsMatch =
     password.length > 0 && password === confirmPassword
 
+  // Prevent referrer disclosure while recovering an account.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="referrer"]')
+
+    if (!meta) return
+
+    const previousPolicy = meta.getAttribute('content')
+
+    meta.setAttribute('content', 'no-referrer')
+
+    return () => {
+      if (previousPolicy === null) {
+        meta.removeAttribute('content')
+      } else {
+        meta.setAttribute('content', previousPolicy)
+      }
+    }
+  }, [])
+
   // Remove the sensitive recovery token from the address bar.
   useEffect(() => {
     if (location.search) {
