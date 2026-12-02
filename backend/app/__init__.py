@@ -22,6 +22,11 @@ from app.commands.token_cleanup import cleanup_revoked_tokens
 from app.commands.password_reset_cleanup import cleanup_password_reset_tokens
 
 
+# Load branding routes before registering blueprints.
+import app.routes.branding
+import app.routes.service_images
+
+
 def create_app(test_config=None):
     # Create Flask application
     app = Flask(__name__)

@@ -142,3 +142,56 @@ export const resetUserPassword = async (token, newPassword) => {
 
   return response.data
 }
+
+
+// Request a single-use Google authentication challenge.
+export const requestGoogleChallenge = async (role) => {
+  const response = await api.post('/auth/google/challenge', {
+    role,
+  })
+
+  return response.data
+}
+
+
+// Exchange a verified Google credential for a BookEase session.
+export const loginWithGoogle = async (credential, role, business) => {
+  const response = await api.post('/auth/google', {
+    credential,
+    role,
+    ...(business ? { business } : {}),
+  })
+
+  const { access_token, user } = response.data
+
+  if (!access_token || !user || user.role !== role) {
+    throw new Error('Invalid Google authentication response.')
+  }
+
+  localStorage.setItem('access_token', access_token)
+  localStorage.setItem('user', JSON.stringify(user))
+
+  return response.data
+}
+
+
+// Request a challenge for an existing authenticated account.
+export const requestGoogleLinkChallenge = async () => {
+  const response = await api.post('/auth/google/link/challenge')
+
+  return response.data
+}
+
+
+// Connect Google to an existing BookEase account.
+export const linkGoogleAccount = async (
+  credential,
+  currentPassword
+) => {
+  const response = await api.post('/auth/google/link', {
+    credential,
+    current_password: currentPassword,
+  })
+
+  return response.data
+}

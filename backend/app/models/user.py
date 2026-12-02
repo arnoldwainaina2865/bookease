@@ -7,6 +7,13 @@ from app.extensions import db, bcrypt
 class User(db.Model):
     __tablename__ = "users"
 
+    __table_args__ = (
+        db.UniqueConstraint(
+            "google_sub",
+            name="uq_users_google_sub"
+        ),
+    )
+
     # Primary key
     id = db.Column(db.Integer, primary_key=True)
 
@@ -33,6 +40,20 @@ class User(db.Model):
 
     # Authentication
     password_hash = db.Column(db.String(255), nullable=False)
+
+    has_password = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=True,
+        server_default=db.true()
+    )
+
+
+    # Google account identity
+    google_sub = db.Column(
+        db.String(255),
+        nullable=True
+    )
 
     # JWT session security
     token_version = db.Column(
@@ -95,6 +116,9 @@ class User(db.Model):
 
     # Password verification
     def check_password(self, password):
+        if self.has_password is False:
+            return False
+
         return bcrypt.check_password_hash(
             self.password_hash,
             password

@@ -1,14 +1,12 @@
+import BusinessCard from './BusinessCard'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
-  BadgeCheck,
-  MapPin,
-  Store,
   Map,
 } from 'lucide-react'
 
-import { getPublicServices } from '../../services/marketplaceService'
+import { getPublicBusinesses } from '../../services/marketplaceService'
 import Reveal from './Reveal'
 
 export default function FeaturedBusinesses() {
@@ -21,33 +19,14 @@ export default function FeaturedBusinesses() {
 
     async function loadBusinesses() {
       try {
-        const data = await getPublicServices({
+        const data = await getPublicBusinesses({
           page: 1,
-          perPage: 50,
+          perPage: 3,
           signal: controller.signal,
         })
 
-        const providers = new MapConstructor()
-
-        for (const service of data.services || []) {
-          const provider = service.provider
-
-          if (!provider?.id) continue
-
-          if (!providers.has(provider.id)) {
-            providers.set(provider.id, {
-              ...provider,
-              services: [],
-            })
-          }
-
-          providers.get(provider.id).services.push(service)
-        }
-
         if (!controller.signal.aborted) {
-          setBusinesses(
-            Array.from(providers.values()).slice(0, 3)
-          )
+          setBusinesses(data.businesses || [])
         }
       } catch {
         if (!controller.signal.aborted) {
@@ -114,62 +93,7 @@ export default function FeaturedBusinesses() {
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {businesses.map((business, index) => (
               <Reveal key={business.id} delay={index * 0.08}>
-                <article className="flex h-full flex-col overflow-hidden rounded-[24px] border border-border bg-background transition hover:shadow-elevated">
-
-                  <div className="relative flex h-36 items-center justify-center overflow-hidden bg-[#193C2E]">
-                    <div className="absolute -right-8 -top-12 h-48 w-48 rounded-full border border-white/15" />
-
-                    <div className="rounded-2xl border border-white/20 bg-white/10 p-5 text-white backdrop-blur-md">
-                      <Store size={34} strokeWidth={1.5} />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-1 flex-col p-6">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                      {business.category}
-                    </p>
-
-                    <h3 className="mt-3 flex items-center gap-2 text-xl font-bold">
-                      {business.business_name}
-
-                      {business.is_verified && (
-                        <BadgeCheck
-                          size={20}
-                          className="shrink-0 text-primary"
-                          aria-label="Verified business"
-                        />
-                      )}
-                    </h3>
-
-                    <p className="mt-3 flex items-center gap-2 text-sm text-muted">
-                      <MapPin size={16} className="shrink-0" />
-                      {business.location}
-                    </p>
-
-                    <div className="my-5 flex-1 space-y-3 border-t border-border pt-5">
-                      {business.services.slice(0, 2).map((service) => (
-                        <div
-                          key={service.id}
-                          className="flex justify-between gap-3 text-sm"
-                        >
-                          <span>{service.name}</span>
-
-                          <span className="shrink-0 font-semibold text-primary">
-                            KSh {Number(service.price).toLocaleString('en-KE')}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <Link
-                      to={`/businesses/${business.id}`}
-                      className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
-                    >
-                      View business
-                      <ArrowUpRight size={17} />
-                    </Link>
-                  </div>
-                </article>
+                <BusinessCard business={business} />
               </Reveal>
             ))}
           </div>
@@ -188,5 +112,3 @@ export default function FeaturedBusinesses() {
     </section>
   )
 }
-
-const MapConstructor = globalThis.Map

@@ -1,3 +1,4 @@
+import GoogleAccountConnection from '../../components/auth/GoogleAccountConnection'
 
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -112,7 +113,7 @@ function Profile() {
     }
   }, [])
 
-  
+
 const updateCachedUser = (user) => {
   const cachedUser = getCurrentUser() || {}
 
@@ -453,6 +454,16 @@ const updateCachedUser = (user) => {
           </div>
         </form>
       </section>
+
+      <GoogleAccountConnection
+        profile={profile}
+        onConnected={(user) => {
+          setProfile(user)
+          updateCachedUser(user)
+          setError('')
+          setSuccess('Your Google account has been connected successfully.')
+        }}
+      />
     </div>
   )
 }

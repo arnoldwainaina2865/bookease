@@ -38,7 +38,7 @@ function ProviderRoute({ children }) {
   const user = getCurrentUser()
 
   if (!isAuthenticated() || !user || user.role !== 'provider') {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/provider/login" replace />
   }
 
   return children
@@ -50,7 +50,7 @@ function CustomerRoute({ children }) {
   const user = getCurrentUser()
 
   if (!isAuthenticated() || !user || user.role !== 'customer') {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/customer/login" replace />
   }
 
   return children
@@ -74,7 +74,7 @@ function HomeRedirect() {
 
 
 // Unified authentication route.
-function AuthRoute() {
+function AuthRoute({ role, mode }) {
   const user = getCurrentUser()
   const location = useLocation()
   const serviceId = new URLSearchParams(location.search).get('serviceId')
@@ -90,7 +90,39 @@ function AuthRoute() {
     return <Navigate to={bookingDestination} replace />
   }
 
-  return <UnifiedAuth />
+  return (
+    <UnifiedAuth
+      key={`${role}-${mode}`}
+      initialRole={role}
+      initialMode={mode}
+    />
+  )
+}
+
+
+function LegacyAuthRedirect({ mode }) {
+  const location = useLocation()
+  const params = new URLSearchParams(location.search)
+
+  const role = params.get('role') === 'provider'
+    ? 'provider'
+    : 'customer'
+
+  params.delete('role')
+
+  if (role === 'provider') {
+    params.delete('serviceId')
+  }
+
+  const query = params.toString()
+
+  return (
+    <Navigate
+      to={`/${role}/${mode}${query ? `?${query}` : ''}`}
+      state={location.state}
+      replace
+    />
+  )
 }
 
 
@@ -150,14 +182,16 @@ function App() {
         />
 
         {/* Unified authentication */}
-        <Route path="/login" element={<AuthRoute />} />
+        <Route path="/login" element={<LegacyAuthRedirect mode="login" />} />
 
         {/* Public password recovery */}
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/register" element={<AuthRoute />} />
-        <Route path="/customer/login" element={<AuthRoute />} />
-        <Route path="/customer/register" element={<AuthRoute />} />
+        <Route path="/register" element={<LegacyAuthRedirect mode="register" />} />
+        <Route path="/customer/login" element={<AuthRoute role="customer" mode="login" />} />
+        <Route path="/customer/register" element={<AuthRoute role="customer" mode="register" />} />
+        <Route path="/provider/login" element={<AuthRoute role="provider" mode="login" />} />
+        <Route path="/provider/register" element={<AuthRoute role="provider" mode="register" />} />
 
 
         {/* Provider workspace */}

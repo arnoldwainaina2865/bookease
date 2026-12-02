@@ -1,3 +1,4 @@
+import BusinessDiscovery from '../../components/public/BusinessDiscovery'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import { useConfirm } from '../../hooks/useConfirm'
 
@@ -6,11 +7,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   CalendarDays,
-  Clock3,
-  MapPin,
   Scissors,
-  Compass,
-  Map,
   ArrowUpRight,
 } from 'lucide-react'
 
@@ -26,7 +23,6 @@ function CustomerDashboard() {
 
   const user = getCurrentUser()
 
-  const [services, setServices] = useState([])
   const [bookings, setBookings] = useState([])
   const [totalBookings, setTotalBookings] = useState(null)
   const [totalServices, setTotalServices] = useState(null)
@@ -42,11 +38,10 @@ const [cancellingBookingId, setCancellingBookingId] = useState(null)
         setError('')
 
         const [servicesData, bookingsData] = await Promise.all([
-          getAvailableServices({ per_page: 6 }),
+          getAvailableServices({ per_page: 1 }),
           getCustomerBookings({ per_page: 5 }),
         ])
 
-        setServices(servicesData.services || [])
         setTotalServices(servicesData.pagination?.total_services ?? null)
         setBookings(bookingsData.bookings || [])
         setTotalBookings(bookingsData.pagination?.total_bookings ?? null)
@@ -130,19 +125,42 @@ const [cancellingBookingId, setCancellingBookingId] = useState(null)
     <div className="bg-background text-foreground">
 
 
-      <div className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <section className="mb-6 sm:mb-8">
-          <p className="text-sm text-muted mb-2">
-            CUSTOMER WORKSPACE
-          </p>
+      <div className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+        <section className="relative mb-5 isolate overflow-hidden rounded-card bg-[#193C2E] px-5 py-6 text-white sm:px-7 sm:py-7">
 
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Welcome back, {user?.full_name?.split(' ')[0] || 'there'}.
-          </h1>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full border border-white/10"
+          />
 
-          <p className="mt-2 text-sm text-muted">
-            Discover services and keep your appointments organised.
-          </p>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-32 right-12 h-64 w-64 rounded-full bg-white/5"
+          />
+
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">
+                Your next experience
+              </p>
+
+              <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+                Welcome back, {user?.full_name?.split(' ')[0] || 'there'}.
+              </h1>
+
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/80">
+                Discover local businesses and make time for yourself.
+              </p>
+            </div>
+
+            <Link
+              to="/services"
+              className="inline-flex min-h-10 items-center gap-2 rounded-button border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
+            >
+              Discover services
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
         </section>
 
         {error && (
@@ -157,152 +175,54 @@ const [cancellingBookingId, setCancellingBookingId] = useState(null)
 )}
 
 
-        <section className="mb-8 grid gap-4 md:grid-cols-2">
-          <Link
-            to="/services"
-            className="group flex items-center gap-4 rounded-card border border-border bg-surface p-5 transition hover:border-primary hover:shadow-card"
-          >
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-              <Compass size={24} />
-            </div>
+        {/* Compact dashboard statistics */}
+        <section
+          aria-label="Your account statistics"
+          className="mb-6 grid max-w-[480px] grid-cols-2 gap-3"
+        >
+          {[
+            {
+              label: 'Your bookings',
+              value: totalBookings,
+              icon: CalendarDays,
+              to: '/customer/bookings',
+            },
+            {
+              label: 'Available services',
+              value: totalServices,
+              icon: Scissors,
+              to: '/services',
+            },
+          ].map(({ label, value, icon: Icon, to }) => (
+            <Link
+              key={label}
+              to={to}
+              className="group flex min-w-0 items-center gap-2.5 rounded-card border border-border bg-surface px-3 py-2.5 transition hover:border-primary hover:shadow-card sm:gap-3 sm:px-4"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary sm:h-10 sm:w-10">
+                <Icon size={19} aria-hidden="true" />
+              </div>
 
-            <div className="flex-1">
-              <h2 className="font-semibold">Explore all services</h2>
-              <p className="mt-1 text-sm text-muted">
-                Discover businesses, compare prices and book services.
-              </p>
-            </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-medium leading-tight text-muted sm:text-xs">
+                  {label}
+                </p>
 
-            <ArrowUpRight size={19} className="shrink-0 text-primary" />
-          </Link>
+                <p className="mt-0.5 text-xl font-semibold leading-tight tabular-nums text-foreground">
+                  {loading ? '—' : (value ?? '—')}
+                </p>
+              </div>
 
-          <Link
-            to="/services?view=map"
-            className="group flex items-center gap-4 rounded-card border border-border bg-surface p-5 transition hover:border-primary hover:shadow-card"
-          >
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-              <Map size={24} />
-            </div>
-
-            <div className="flex-1">
-              <h2 className="font-semibold">Explore map</h2>
-              <p className="mt-1 text-sm text-muted">
-                Discover business locations and plan your visit.
-              </p>
-            </div>
-
-            <ArrowUpRight size={19} className="shrink-0 text-primary" />
-          </Link>
+              <ArrowUpRight
+                size={15}
+                aria-hidden="true"
+                className="hidden shrink-0 text-muted transition group-hover:text-primary sm:block"
+              />
+            </Link>
+          ))}
         </section>
 
-        <section className="mb-8 grid grid-cols-2 gap-3 sm:gap-5">
-          <div className="min-w-0 rounded-card border border-border bg-surface p-3 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-muted sm:text-sm">Your bookings</p>
-              <CalendarDays size={18} className="shrink-0 text-primary" />
-            </div>
-
-            <p className="mt-3 text-2xl font-semibold text-foreground sm:mt-4 sm:text-3xl">
-              {loading ? '—' : (totalBookings ?? '—')}
-            </p>
-
-            <p className="text-xs text-muted mt-1">
-              All your appointments
-            </p>
-          </div>
-
-          <div className="min-w-0 rounded-card border border-border bg-surface p-3 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-muted sm:text-sm">Available services</p>
-              <Scissors size={18} className="shrink-0 text-primary" />
-            </div>
-
-            <p className="mt-3 text-2xl font-semibold text-foreground sm:mt-4 sm:text-3xl">
-              {loading ? '—' : (totalServices ?? '—')}
-            </p>
-
-            <p className="text-xs text-muted mt-1">
-              Across all providers
-            </p>
-          </div>
-        </section>
-
-        <section className="mb-8 sm:mb-10">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="text-xl font-semibold">Explore services</h2>
-              <p className="text-sm text-muted mt-1">
-                Find a service that suits your needs.
-              </p>
-            </div>
-          </div>
-
-          {loading ? (
-            <p className="text-sm text-muted py-8">
-              Loading available services...
-            </p>
-          ) : services.length === 0 ? (
-            <div className="bg-surface border border-border rounded-card p-8 text-center">
-              <p className="text-sm text-muted">
-                No services are currently available.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 sm:gap-5">
-              {services.map((service) => (
-                <article
-                  key={service.id}
-                  className="flex min-w-0 flex-col rounded-card border border-border bg-surface p-4 transition-shadow hover:shadow-card sm:p-6"
-                >
-                  <div className="w-10 h-10 rounded-button bg-primary-soft text-primary flex items-center justify-center mb-4">
-                    <Scissors size={19} />
-                  </div>
-
-                  <h3 className="font-semibold text-lg">
-                    {service.name}
-                  </h3>
-
-                  <p className="mb-5 mt-2 line-clamp-2 text-sm text-muted">
-                    {service.description || 'Service details available on request.'}
-                  </p>
-
-                  <div className="mt-auto space-y-3 border-t border-border pt-4">
-                    <p className="text-lg font-semibold text-primary">
-                      KSh {Number(service.price).toLocaleString('en-KE')}
-                    </p>
-
-                    <div className="flex items-center gap-2 text-xs text-muted">
-                      <Clock3 size={14} />
-                      {service.duration_minutes} minutes
-                    </div>
-
-                    <div className="flex items-center gap-2 text-xs text-muted">
-                      <MapPin size={14} />
-                      {service.provider?.location || 'Location not specified'}
-                    </div>
-
-                    {service.provider?.id && (
-                      <Link
-                        to={`/businesses/${service.provider.id}`}
-                        className="flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-                      >
-                        {service.provider.business_name}
-                        <ArrowUpRight size={14} />
-                      </Link>
-                    )}
-
-                    <Link
-  to={`/customer/book?serviceId=${service.id}`}
-  className="mt-5 flex w-full items-center justify-center rounded-button bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover"
->
-  Book appointment
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
+        <BusinessDiscovery />
 
         <section>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

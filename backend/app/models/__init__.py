@@ -13,7 +13,11 @@ from app.models.booking_activity import (
 )
 
 
+from app.models.google_auth_challenge import GoogleAuthChallenge
+
+
 __all__ = [
+    "GoogleAuthChallenge",
     "User",
     "Provider",
     "Service",

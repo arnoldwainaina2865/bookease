@@ -40,6 +40,10 @@ class Config:
 
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=1)
 
+    # Google Identity Services
+    GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+
+
         # Password recovery
     PASSWORD_RESET_TOKEN_EXPIRES = timedelta(minutes=30)
 
@@ -78,6 +82,27 @@ class Config:
 
     # Processed image quality
     AVATAR_IMAGE_QUALITY = 85
+
+    # Public business branding storage
+    BRANDING_UPLOAD_FOLDER = (
+        BASE_DIR / "instance" / "uploads" / "branding"
+    )
+
+    BRANDING_LOGO_MAX_SIZE = 5 * 1024 * 1024
+    BRANDING_COVER_MAX_SIZE = 10 * 1024 * 1024
+    BRANDING_MAX_PIXELS = 20_000_000
+
+    BRANDING_ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
+
+    BRANDING_LOGO_DIMENSIONS = (512, 512)
+    BRANDING_COVER_DIMENSIONS = (1600, 900)
+
+    # Individual service photographs
+    BRANDING_SERVICE_MAX_SIZE = 5 * 1024 * 1024
+    BRANDING_SERVICE_DIMENSIONS = (1200, 900)
+
+    BRANDING_IMAGE_QUALITY = 85
+
 
         # Authentication rate limiting
     RATELIMIT_STORAGE_URI = os.getenv(

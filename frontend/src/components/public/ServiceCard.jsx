@@ -1,10 +1,11 @@
+import ServiceImage from './ServiceImage'
+import BusinessImage from './BusinessImage'
 import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
   BadgeCheck,
   Clock3,
   MapPin,
-  Store,
 } from 'lucide-react'
 
 import {
@@ -29,10 +30,23 @@ export default function ServiceCard({ service }) {
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-border bg-surface shadow-sm transition duration-300 hover:shadow-lg">
 
-      <div className="flex items-center gap-4 border-b border-border bg-surface-muted p-5">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-          <Store size={23} strokeWidth={1.6} />
-        </div>
+      <div className="relative overflow-hidden bg-surface-muted">
+        <ServiceImage
+          service={service}
+          className="aspect-[4/3] w-full transition duration-500 group-hover:scale-105 motion-reduce:transform-none"
+        />
+
+        <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
+          <Clock3 size={14} aria-hidden="true" />
+          {service.duration_minutes} min
+        </span>
+      </div>
+
+      <div className="flex items-center gap-3 border-b border-border bg-surface px-4 py-3">
+        <BusinessImage
+          provider={provider}
+          className="h-10 w-10 shrink-0 rounded-xl border border-border bg-primary-soft"
+        />
 
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-semibold">
@@ -57,28 +71,24 @@ export default function ServiceCard({ service }) {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col p-6">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
         <h2 className="font-heading text-xl font-bold tracking-tight">
           {service.name}
         </h2>
 
-        <p className="mt-3 flex-1 text-sm leading-7 text-muted">
+        <p className="mt-2 flex-1 text-sm leading-6 text-muted">
           {service.description || 'Contact the provider for more information.'}
         </p>
 
-        <div className="mt-5 space-y-3 text-sm text-muted">
+        <div className="mt-4 space-y-2 text-sm text-muted">
           <div className="flex items-center gap-2">
             <MapPin size={17} className="shrink-0" />
             {provider.location}
           </div>
 
-          <div className="flex items-center gap-2">
-            <Clock3 size={17} />
-            {service.duration_minutes} minutes
-          </div>
         </div>
 
-        <div className="mt-6 border-t border-border pt-5">
+        <div className="mt-4 border-t border-border pt-4">
           <p className="text-xs text-muted">Service price</p>
 
           <p className="mt-1 font-heading text-2xl font-bold text-primary">
@@ -92,7 +102,7 @@ export default function ServiceCard({ service }) {
           ) : (
             <Link
               to={destination}
-              className="mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
+              className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
             >
               Book appointment
               <ArrowUpRight size={17} />

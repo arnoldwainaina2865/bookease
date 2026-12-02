@@ -1,3 +1,5 @@
+from app.services.branding_service import serialize_service_image
+from app.services.branding_service import serialize_branding
 from decimal import Decimal, InvalidOperation
 import re
 
@@ -138,6 +140,7 @@ def get_services():
 
         services.append({
             "id": service.id,
+            **serialize_service_image(service),
             "name": service.name,
             "description": service.description,
             "price": str(service.price),
@@ -147,6 +150,7 @@ def get_services():
                 "business_name": provider.business_name,
                 "category": provider.category,
                 "location": provider.location,
+                **serialize_branding(provider),
                 "latitude": provider.latitude,
                 "longitude": provider.longitude,
                 "is_verified": provider.is_verified
@@ -405,6 +409,7 @@ def serialize_public_provider(provider):
         "business_name": provider.business_name,
         "category": provider.category,
         "location": provider.location,
+        **serialize_branding(provider),
         "latitude": provider.latitude,
         "longitude": provider.longitude,
         "is_verified": provider.is_verified
@@ -414,6 +419,7 @@ def serialize_public_provider(provider):
 def serialize_public_service(service):
     return {
         "id": service.id,
+        **serialize_service_image(service),
         "name": service.name,
         "description": service.description,
         "price": str(service.price),
@@ -524,4 +530,121 @@ def get_public_provider(provider_id):
             for service in services
         ],
         "business_hours": business_hours
+    }), 200
+
+
+# --------------------------------------------------
+# PUBLIC BUSINESS DIRECTORY
+# --------------------------------------------------
+
+@services_bp.route("/providers", methods=["GET"])
+def get_public_providers():
+    from sqlalchemy import func, or_
+
+    search = request.args.get("search", "").strip()
+    category = request.args.get("category", "").strip()
+    location = request.args.get("location", "").strip()
+
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+        per_page = min(
+            50,
+            max(1, int(request.args.get("per_page", 12)))
+        )
+    except ValueError:
+        return jsonify({
+            "success": False,
+            "message": "Invalid pagination parameters."
+        }), 400
+
+    service_summary = (
+        Service.query
+        .with_entities(
+            Service.provider_id.label("provider_id"),
+            func.count(Service.id).label("total_services"),
+            func.min(Service.price).label("starting_price")
+        )
+        .filter(Service.is_active.is_(True))
+        .group_by(Service.provider_id)
+        .subquery()
+    )
+
+    query = (
+        Provider.query
+        .outerjoin(
+            service_summary,
+            Provider.id == service_summary.c.provider_id
+        )
+        .add_columns(
+            service_summary.c.total_services,
+            service_summary.c.starting_price
+        )
+        .filter(Provider.is_available.is_(True))
+    )
+
+    if search:
+        pattern = f"%{search}%"
+
+        query = query.filter(or_(
+            Provider.business_name.ilike(pattern),
+            Provider.description.ilike(pattern),
+            Provider.category.ilike(pattern),
+            Provider.location.ilike(pattern),
+            Provider.services.any(
+                Service.is_active.is_(True) &
+                Service.name.ilike(pattern)
+            )
+        ))
+
+    if category:
+        query = query.filter(
+            Provider.category.ilike(f"%{category}%")
+        )
+
+    if location:
+        query = query.filter(
+            Provider.location.ilike(f"%{location}%")
+        )
+
+    pagination = (
+        query
+        .order_by(
+            Provider.business_name.asc(),
+            Provider.id.asc()
+        )
+        .paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False
+        )
+    )
+
+    businesses = []
+
+    for provider, total_services, starting_price in pagination.items:
+        business = serialize_public_provider(provider)
+
+        business.update({
+            "description": provider.description,
+            "total_services": total_services or 0,
+            "starting_price": (
+                str(starting_price)
+                if starting_price is not None
+                else None
+            )
+        })
+
+        businesses.append(business)
+
+    return jsonify({
+        "success": True,
+        "businesses": businesses,
+        "pagination": {
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total_businesses": pagination.total,
+            "total_pages": pagination.pages,
+            "has_next": pagination.has_next,
+            "has_previous": pagination.has_prev
+        }
     }), 200

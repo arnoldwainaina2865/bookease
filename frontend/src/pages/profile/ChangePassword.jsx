@@ -1,6 +1,6 @@
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Eye,
   EyeOff,
@@ -8,10 +8,11 @@ import {
   LoaderCircle,
   AlertCircle,
   LockKeyhole,
+  ShieldCheck,
 } from 'lucide-react'
 
 import { changeMyPassword } from '../../services/profileService'
-import { logoutUser } from '../../services/authService'
+import { logoutUser, getCurrentUser } from '../../services/authService'
 
 const initialForm = {
   currentPassword: '',
@@ -21,6 +22,12 @@ const initialForm = {
 
 function ChangePassword() {
   const navigate = useNavigate()
+
+  const user = getCurrentUser()
+  const role = user?.role === 'provider'
+    ? 'provider'
+    : 'customer'
+
   const [form, setForm] = useState(initialForm)
   const [visible, setVisible] = useState({})
   const [loading, setLoading] = useState(false)
@@ -58,7 +65,7 @@ function ChangePassword() {
   const handleSubmit = async (event) => {
     event.preventDefault()
 
-    if (loading) return
+    if (loading || user?.has_password === false) return
 
     setError('')
 
@@ -67,8 +74,11 @@ function ChangePassword() {
       return
     }
 
-    if (form.newPassword.length < 8 || form.newPassword.length > 72) {
-      setError('Your new password must contain 8 to 72 characters.')
+    if (
+      Array.from(form.newPassword).length < 8 ||
+      new TextEncoder().encode(form.newPassword).length > 72
+    ) {
+      setError('Your password must contain at least 8 characters and must not exceed 72 bytes.')
       return
     }
 
@@ -98,8 +108,8 @@ function ChangePassword() {
       // Remove the revoked JWT and stored user information.
       logoutUser()
 
-      // Redirect to the unified authentication page.
-      navigate('/login', {
+      // Redirect to the appropriate authentication page.
+      navigate(`/${role}/login`, {
         replace: true,
         state: {
           successMessage:
@@ -118,6 +128,67 @@ function ChangePassword() {
 
   }
 
+
+  if (user?.has_password === false) {
+    return (
+      <div className="mx-auto w-full max-w-3xl space-y-6">
+        <div>
+          <div className="mb-3 flex items-center gap-2 text-sm font-medium text-primary">
+            <ShieldCheck size={17} />
+            Account security
+          </div>
+
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Account authentication
+          </h1>
+
+          <p className="mt-2 text-sm text-muted">
+            Manage how you securely access BookEase.
+          </p>
+        </div>
+
+        <section className="rounded-card border border-border bg-surface p-6 sm:p-8">
+          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-button bg-primary-soft text-primary">
+            <ShieldCheck size={25} />
+          </div>
+
+          <h2 className="text-lg font-semibold text-foreground">
+            Your account is secured by Google
+          </h2>
+
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            You created your BookEase account using Google.
+            You do not have a separate BookEase password.
+            Continue using Google whenever you sign in.
+          </p>
+
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            To change your Google password or manage
+            two-step verification, visit your Google
+            Account security settings.
+          </p>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a
+              href="https://myaccount.google.com/security"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center rounded-button bg-primary px-5 py-3 text-sm font-semibold text-white"
+            >
+              Manage Google security
+            </a>
+
+            <Link
+              to={`/${role}/profile`}
+              className="inline-flex min-h-11 items-center justify-center rounded-button border border-border px-5 py-3 text-sm font-semibold text-foreground"
+            >
+              Back to my profile
+            </Link>
+          </div>
+        </section>
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
@@ -215,7 +286,7 @@ function ChangePassword() {
           ))}
 
             <p className="text-xs text-muted">
-                Your new password must contain 8 to 72 characters
+                Your new password must contain at least 8 characters, must not exceed 72 bytes,
                 and must be different from your current password.
                 Changing your password will sign you out of all
                 active sessions.

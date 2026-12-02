@@ -30,6 +30,12 @@ class Service(db.Model):
         nullable=True
     )
 
+    # Optional service photograph
+    image_filename = db.Column(
+        db.String(255),
+        nullable=True
+    )
+
     # Pricing and duration
     price = db.Column(
         db.Numeric(10, 2),

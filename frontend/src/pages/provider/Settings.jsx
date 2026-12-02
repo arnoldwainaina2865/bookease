@@ -1,3 +1,4 @@
+import BusinessBrandingEditor from '../../components/provider/BusinessBrandingEditor'
 import BusinessListingCard from '../../components/provider/BusinessListingCard'
 import { useLocation } from 'react-router-dom'
 
@@ -620,6 +621,9 @@ function Settings() {
           </div>
 
         </form>
+
+
+        <BusinessBrandingEditor />
 
       </div>
 

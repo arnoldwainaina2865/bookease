@@ -57,3 +57,26 @@ export async function getPublicServiceAvailability(
 
   return response.data
 }
+
+// Retrieve public businesses independently of services.
+export async function getPublicBusinesses({
+  search = '',
+  category = '',
+  location = '',
+  page = 1,
+  perPage = 12,
+  signal,
+} = {}) {
+  const response = await api.get('/services/providers', {
+    params: {
+      search: search.trim(),
+      category: category.trim(),
+      location: location.trim(),
+      page,
+      per_page: perPage,
+    },
+    signal,
+  })
+
+  return response.data
+}

@@ -1,3 +1,4 @@
+from app.services.branding_service import serialize_service_image
 import math
 
 from decimal import Decimal, InvalidOperation
@@ -18,6 +19,7 @@ from app.models import (
     record_booking_activity
 )
 from app.middleware.roles import roles_required
+from app.services.branding_service import serialize_branding
 
 
 provider_bp = Blueprint(
@@ -50,6 +52,7 @@ def serialize_provider(provider):
         "category": provider.category,
         "business_phone": provider.business_phone,
         "location": provider.location,
+        **serialize_branding(provider, private=True),
         "latitude": provider.latitude,
         "longitude": provider.longitude,
         "is_verified": provider.is_verified,
@@ -62,6 +65,7 @@ def serialize_service(service):
 
     return {
         "id": service.id,
+        **serialize_service_image(service, private=True),
         "provider_id": service.provider_id,
         "name": service.name,
         "description": service.description,

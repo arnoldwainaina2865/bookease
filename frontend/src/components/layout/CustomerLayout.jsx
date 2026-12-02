@@ -1,3 +1,4 @@
+import CustomerFooter from './CustomerFooter'
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
@@ -363,7 +364,7 @@ function CustomerLayout({ children }) {
       >
 
         {/* Customer header */}
-        <header className="flex min-h-[72px] items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3 sm:gap-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex min-h-[64px] items-center justify-between gap-2 border-b border-border bg-surface/90 px-4 py-2.5 backdrop-blur-xl sm:gap-4 sm:px-6 lg:px-8">
 
           <div className="flex min-w-0 items-center gap-3">
 
@@ -411,6 +412,8 @@ function CustomerLayout({ children }) {
         <main className="min-w-0 flex-1">
           {children}
         </main>
+
+        <CustomerFooter />
       </div>
     </div>
   )

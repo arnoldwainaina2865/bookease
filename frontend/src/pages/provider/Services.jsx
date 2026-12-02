@@ -1,3 +1,7 @@
+import ServicePhotoPicker from '../../components/provider/ServicePhotoPicker'
+import { uploadServiceImage } from '../../services/serviceImageService'
+import ServiceImageEditor from '../../components/provider/ServiceImageEditor'
+import ServiceImage from '../../components/public/ServiceImage'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import { useConfirm } from '../../hooks/useConfirm'
 
@@ -50,6 +54,7 @@ function Services() {
   const [editingService, setEditingService] = useState(null)
   const [form, setForm] = useState(initialForm)
   const [saving, setSaving] = useState(false)
+  const [selectedPhoto, setSelectedPhoto] = useState(null)
   const servicesRequestRef = useRef(0)
 
   useEffect(() => {
@@ -72,6 +77,7 @@ function Services() {
         setModalOpen(false)
         setEditingService(null)
         setForm(initialForm)
+        setSelectedPhoto(null)
       }
     }
 
@@ -122,14 +128,17 @@ function Services() {
   }
 
   const openCreateModal = () => {
+    setSelectedPhoto(null)
     setEditingService(null)
     setForm(initialForm)
+    setSelectedPhoto(null)
     setError('')
     setSuccess('')
     setModalOpen(true)
   }
 
   const openEditModal = (service) => {
+    setSelectedPhoto(null)
     setEditingService(service)
 
     setForm({
@@ -150,6 +159,7 @@ function Services() {
     setModalOpen(false)
     setEditingService(null)
     setForm(initialForm)
+    setSelectedPhoto(null)
   }
 
   const handleChange = (event) => {
@@ -163,6 +173,9 @@ function Services() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+
+    if (saving) return
+
     setError('')
     setSuccess('')
 
@@ -207,13 +220,51 @@ function Services() {
         await updateProviderService(editingService.id, serviceData)
         setSuccess('Service updated successfully.')
       } else {
-        await createProviderService(serviceData)
-        setSuccess('Service created successfully.')
+        const response = await createProviderService(serviceData)
+        const createdService = response.service
+
+        if (selectedPhoto) {
+          try {
+            await uploadServiceImage(
+              createdService.id,
+              selectedPhoto
+            )
+
+            setSuccess(
+              'Service created with photograph successfully.'
+            )
+          } catch (imageError) {
+            // The service already exists.
+            // Switch to editing instead of creating a duplicate.
+            setEditingService(createdService)
+
+            setServices((previous) => [
+              createdService,
+              ...previous.filter(
+                (service) => service.id !== createdService.id
+              ),
+            ])
+
+            setSelectedPhoto(null)
+
+            setError(
+              'Your service was created successfully, but the ' +
+              'photograph could not be uploaded. ' +
+              'Please retry using the photograph editor. ' +
+              (imageError.response?.data?.message || '')
+            )
+
+            return
+          }
+        } else {
+          setSuccess('Service created successfully.')
+        }
       }
 
       setModalOpen(false)
       setEditingService(null)
       setForm(initialForm)
+      setSelectedPhoto(null)
 
       await refreshServices()
     } catch (err) {
@@ -420,6 +471,12 @@ function Services() {
                     key={service.id}
                     className="flex min-w-0 flex-col rounded-card border border-border bg-surface p-4"
                   >
+                    <ServiceImage
+                      service={service}
+                      privateImage
+                      className="mb-3 aspect-[16/9] w-full rounded-button"
+                    />
+
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="min-w-0 break-words text-sm font-semibold text-foreground">
                         {service.name}
@@ -511,13 +568,23 @@ function Services() {
                       className="transition-colors hover:bg-surface-muted"
                     >
                       <td className="px-6 py-4">
-                        <p className="text-sm font-medium text-foreground">
-                          {service.name}
-                        </p>
+                        <div className="flex items-center gap-3">
+                          <ServiceImage
+                            service={service}
+                            privateImage
+                            className="h-14 w-16 shrink-0 rounded-button"
+                          />
 
-                        <p className="mt-1 max-w-xs truncate text-xs text-muted">
-                          {service.description || 'No description provided'}
-                        </p>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-foreground">
+                              {service.name}
+                            </p>
+
+                            <p className="mt-1 max-w-xs truncate text-xs text-muted">
+                              {service.description || 'No description provided'}
+                            </p>
+                          </div>
+                        </div>
                       </td>
 
                       <td className="px-6 py-4 text-sm font-medium text-foreground">
@@ -624,6 +691,31 @@ function Services() {
 
             <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
               <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+
+              {editingService ? (
+                <ServiceImageEditor
+                  key={editingService.id}
+                  service={editingService}
+                  disabled={saving}
+                  onBusyChange={setSaving}
+                  onUpdated={(updated) => {
+                    setEditingService(updated)
+                    setServices((previous) =>
+                      previous.map((service) =>
+                        service.id === updated.id
+                          ? { ...service, ...updated }
+                          : service
+                      )
+                    )
+                  }}
+                />
+              ) : (
+                <ServicePhotoPicker
+                  file={selectedPhoto}
+                  onChange={setSelectedPhoto}
+                  disabled={saving}
+                />
+              )}
 
               {error && (
                 <div className="rounded-button border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-text">

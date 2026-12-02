@@ -1,3 +1,4 @@
+import BusinessImage from '../public/BusinessImage'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -56,8 +57,10 @@ export default function BusinessListingCard() {
     }
 
     window.addEventListener('bookease:location-updated', refresh)
+    window.addEventListener('bookease:branding-updated', refresh)
 
     return () => {
+      window.removeEventListener('bookease:branding-updated', refresh)
       window.removeEventListener(
         'bookease:location-updated',
         refresh
@@ -172,7 +175,23 @@ export default function BusinessListingCard() {
           </div>
         ) : (
           <>
-            <div>
+            {provider.cover_url && (
+              <BusinessImage
+                provider={provider}
+                kind="cover"
+                privateImage
+                className="h-48 w-full rounded-card"
+              />
+            )}
+
+            <div className="flex items-center gap-4">
+              <BusinessImage
+                provider={provider}
+                privateImage
+                className="h-16 w-16 shrink-0 rounded-xl border border-border"
+              />
+
+              <div className="min-w-0">
               <h3 className="text-xl font-bold">
                 {provider.business_name}
               </h3>
@@ -181,6 +200,7 @@ export default function BusinessListingCard() {
                 <MapPin size={16} />
                 {provider.location}
               </p>
+              </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -257,7 +277,7 @@ export default function BusinessListingCard() {
               </>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {provider.is_available && (
                 <button
                   type="button"
@@ -275,6 +295,13 @@ export default function BusinessListingCard() {
               >
                 <MapPin size={17} />
                 Edit location
+              </Link>
+
+              <Link
+                to="/provider/settings#business-branding"
+                className={secondaryButton}
+              >
+                Edit branding
               </Link>
 
               <Link

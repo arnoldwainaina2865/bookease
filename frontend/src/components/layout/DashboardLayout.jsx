@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
+import ProviderFooter from './ProviderFooter'
 import { useSidebar } from '../../hooks/useSidebar'
 
 function DashboardLayout({ children }) {
@@ -96,6 +97,8 @@ function DashboardLayout({ children }) {
             {children}
           </div>
         </main>
+
+        <ProviderFooter />
 
       </div>
     </div>

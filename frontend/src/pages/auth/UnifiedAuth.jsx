@@ -1,3 +1,4 @@
+import GoogleAuthButton from '../../components/auth/GoogleAuthButton'
 
 import { useState } from 'react'
 import ThemeToggle from '../../components/ui/ThemeToggle'
@@ -18,23 +19,22 @@ import {
   loginUser,
   logoutUser,
   registerUser,
+  loginWithGoogle,
 } from '../../services/authService'
 
-function UnifiedAuth() {
+function UnifiedAuth({ initialRole, initialMode }) {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [role, setRole] = useState(
-    new URLSearchParams(location.search).get('role') === 'provider'
-      ? 'provider'
-      : 'customer'
-  )
-  const [mode, setMode] = useState(
-    location.pathname === '/customer/register' ||
-    location.pathname === '/register'
-      ? 'register'
-      : 'login'
-  )
+  const role = initialRole
+  const mode = initialMode
+
+  const serviceId = new URLSearchParams(location.search).get('serviceId')
+
+  const bookingQuery =
+    role === 'customer' && /^[1-9][0-9]*$/.test(serviceId || '')
+      ? `?serviceId=${serviceId}`
+      : ''
 
   const [formData, setFormData] = useState({
     full_name: '',
@@ -68,16 +68,73 @@ function UnifiedAuth() {
     }))
   }
 
-  const handleRoleChange = (newRole) => {
-    setRole(newRole)
+  const validateGoogleRegistration = () => {
     setError('')
     setSuccess('')
+
+    if (role === 'provider' && mode === 'register') {
+      if (
+        !formData.business_name.trim() ||
+        !formData.category ||
+        !formData.location.trim()
+      ) {
+        setError(
+          'Enter your business name, category and location before continuing with Google.'
+        )
+        return false
+      }
+    }
+
+    return true
   }
 
-  const handleModeChange = (newMode) => {
-    setMode(newMode)
+  const handleGoogleCredential = async (credential) => {
     setError('')
     setSuccess('')
+    setLoading(true)
+
+    try {
+      const business =
+        role === 'provider' && mode === 'register'
+          ? {
+              business_name: formData.business_name.trim(),
+              category: formData.category,
+              location: formData.location.trim(),
+              description: formData.description.trim(),
+            }
+          : undefined
+
+      await loginWithGoogle(credential, role, business)
+
+      navigate(
+        role === 'provider'
+          ? '/provider/dashboard'
+          : bookingQuery
+            ? `/customer/book${bookingQuery}`
+            : '/customer/dashboard',
+        { replace: true }
+      )
+    } catch (err) {
+      const code = err.response?.data?.code
+
+      if (code === 'ACCOUNT_LINK_REQUIRED') {
+        setError(
+          'An account already exists with this email. Sign in with your password, then connect Google from My Profile.'
+        )
+      } else if (code === 'PROVIDER_ONBOARDING_REQUIRED') {
+        setError(
+          'New business owners must create a provider account first.'
+        )
+      } else {
+        setError(
+          err.response?.data?.message ||
+          err.message ||
+          'Google sign-in failed.'
+        )
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleSubmit = async (event) => {
@@ -97,7 +154,7 @@ function UnifiedAuth() {
         if (data.user.role !== role) {
           logoutUser()
           setError(
-            `This account is registered as a ${data.user.role}. Please select ${data.user.role} to sign in.`
+            `This account is registered as a ${data.user.role}. Please use the correct sign-in page.`
           )
           return
         }
@@ -143,17 +200,13 @@ function UnifiedAuth() {
 
       await registerUser(userData)
 
-      setSuccess(
-        'Your account has been created successfully. You can now sign in.'
-      )
-
-      setMode('login')
-
-      setFormData((previous) => ({
-        ...previous,
-        password: '',
-        confirmPassword: '',
-      }))
+      navigate(`/${role}/login${bookingQuery}`, {
+        replace: true,
+        state: {
+          successMessage:
+            'Your account has been created successfully. You can now sign in.',
+        },
+      })
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -255,7 +308,7 @@ function UnifiedAuth() {
 
               <div className="hidden lg:block">
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted">
-                  Your personal workspace
+                  {role === 'provider' ? 'Your business workspace' : 'Your personal workspace'}
                 </p>
               </div>
 
@@ -280,73 +333,20 @@ function UnifiedAuth() {
               </div>
             )}
 
-          {/* Account type */}
-          <div className="mb-7">
-            <h2 className="mb-3 text-sm font-semibold text-foreground">
-              I want to continue as
-            </h2>
-
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => handleRoleChange('customer')}
-                className={`flex items-center justify-center gap-2 rounded-card border px-4 py-3 text-sm font-medium transition ${
-                  role === 'customer'
-                    ? 'border-primary bg-primary-soft text-primary'
-                    : 'border-border text-muted hover:bg-surface-muted'
-                }`}
-              >
-                <UserRound size={18} />
-                Customer
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleRoleChange('provider')}
-                className={`flex items-center justify-center gap-2 rounded-card border px-4 py-3 text-sm font-medium transition ${
-                  role === 'provider'
-                    ? 'border-primary bg-primary-soft text-primary'
-                    : 'border-border text-muted hover:bg-surface-muted'
-                }`}
-              >
-                <Store size={18} />
-                Provider
-              </button>
-            </div>
-          </div>
-
-          {/* Sign in / Register tabs */}
-          <div className="mb-7 grid grid-cols-2 border-b border-border">
-            <button
-              type="button"
-              onClick={() => handleModeChange('login')}
-              className={`border-b-2 pb-3 text-sm font-medium transition ${
-                mode === 'login'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted'
-              }`}
-            >
-              Sign in
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleModeChange('register')}
-              className={`border-b-2 pb-3 text-sm font-medium transition ${
-                mode === 'register'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted'
-              }`}
-            >
-              Create account
-            </button>
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-primary-soft px-4 py-2 text-xs font-semibold text-primary">
+            {role === 'provider' ? (
+              <Store size={16} />
+            ) : (
+              <UserRound size={16} />
+            )}
+            {role === 'provider' ? 'Provider workspace' : 'Customer workspace'}
           </div>
 
           {/* Heading */}
           <div className="mb-6">
             <h2 className="font-serif text-3xl font-normal tracking-tight text-foreground sm:text-4xl">
               {mode === 'login'
-                ? 'Welcome back'
+                ? role === 'provider' ? 'Provider sign in' : 'Customer sign in'
                 : `Create your ${role} account`}
             </h2>
 
@@ -404,6 +404,26 @@ function UnifiedAuth() {
               {success}
             </div>
           )}
+
+          {import.meta.env.VITE_GOOGLE_CLIENT_ID &&
+            !(role === 'provider' && mode === 'register') && (
+              <div className="mb-6 space-y-5">
+                <GoogleAuthButton
+                  role={role}
+                  disabled={loading}
+                  validate={validateGoogleRegistration}
+                  onCredential={handleGoogleCredential}
+                />
+
+                <div className="flex items-center gap-4">
+                  <div className="h-px flex-1 bg-border" />
+                  <span className="text-xs text-muted">
+                    or continue with email
+                  </span>
+                  <div className="h-px flex-1 bg-border" />
+                </div>
+              </div>
+            )}
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -655,6 +675,66 @@ function UnifiedAuth() {
             </button>
 
           </form>
+
+          {role === 'provider' &&
+            mode === 'register' &&
+            import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+              <div className="mt-6 space-y-4">
+                <div className="flex items-center gap-4">
+                  <div className="h-px flex-1 bg-border" />
+                  <span className="text-xs text-muted">
+                    or register with Google
+                  </span>
+                  <div className="h-px flex-1 bg-border" />
+                </div>
+
+                <p className="text-center text-xs leading-relaxed text-muted">
+                  Complete your business name, category and location above.
+                  Google will provide your name and email.
+                  No password is required.
+                </p>
+
+                <GoogleAuthButton
+                  role={role}
+                  disabled={loading}
+                  validate={validateGoogleRegistration}
+                  onCredential={handleGoogleCredential}
+                />
+              </div>
+            )}
+
+
+          <div className="mt-6 space-y-5 text-center text-sm">
+            <p className="text-muted">
+              {mode === 'login'
+                ? 'New to BookEase?'
+                : 'Already have an account?'}{' '}
+              <Link
+                to={`/${role}/${mode === 'login' ? 'register' : 'login'}${bookingQuery}`}
+                className="font-semibold text-primary hover:underline"
+              >
+                {mode === 'login' ? 'Create an account' : 'Sign in'}
+              </Link>
+            </p>
+
+            <div className="border-t border-border pt-5">
+              <p className="text-muted">
+                {role === 'customer'
+                  ? 'Are you a business owner?'
+                  : 'Looking to book a service?'}
+              </p>
+
+              <Link
+                to={role === 'customer' ? '/provider/login' : '/customer/login'}
+                className="mt-2 inline-flex items-center gap-2 font-semibold text-primary hover:underline"
+              >
+                {role === 'customer'
+                  ? 'Go to provider sign in'
+                  : 'Go to customer sign in'}
+                <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
 
           <p className="mt-6 text-center text-xs text-muted">
             {role === 'provider'

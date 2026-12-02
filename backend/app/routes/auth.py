@@ -391,6 +391,8 @@ def serialize_personal_profile(user):
         "email": user.email,
         "phone": user.phone,
         "role": user.role,
+        "google_connected": bool(user.google_sub),
+        "has_password": bool(user.has_password),
         "avatar_url": (
             "/api/auth/me/avatar"
             if user.avatar_filename
@@ -973,6 +975,7 @@ def forgot_password():
     if (
         user is None
         or not user.is_active
+        or not user.has_password
         or user.role not in ("customer", "provider")
     ):
         return jsonify(generic_response), 200
@@ -1122,6 +1125,7 @@ def reset_password():
         if (
             user is None
             or not user.is_active
+            or not user.has_password
             or user.role not in ("customer", "provider")
             or user.token_version != reset_token.token_version
         ):
@@ -1147,6 +1151,7 @@ def reset_password():
             .where(
                 User.id == user.id,
                 User.is_active.is_(True),
+                User.has_password.is_(True),
                 User.token_version == reset_token.token_version
             )
             .values(
@@ -1213,4 +1218,457 @@ def reset_password():
             "Password reset successfully. "
             "Please sign in with your new password."
         )
+    }), 200
+
+
+# --------------------------------------------------
+# GOOGLE AUTHENTICATION
+# --------------------------------------------------
+
+@auth_bp.route("/google", methods=["POST"])
+@limiter.limit("10 per 15 minutes")
+def google_auth():
+    from app.services.google_auth_service import (
+        verify_google_credential,
+        GoogleAuthenticationError,
+        GoogleAuthenticationUnavailable
+    )
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "success": False,
+            "message": "Invalid request data."
+        }), 400
+
+    role = data.get("role")
+
+    if role not in ("customer", "provider"):
+        return jsonify({
+            "success": False,
+            "message": "Invalid account role."
+        }), 400
+
+    try:
+        identity = verify_google_credential(
+            data.get("credential")
+        )
+
+    except GoogleAuthenticationError as exc:
+        return jsonify({
+            "success": False,
+            "message": str(exc)
+        }), 401
+
+    except GoogleAuthenticationUnavailable as exc:
+        return jsonify({
+            "success": False,
+            "message": str(exc)
+        }), 503
+
+    from app.services.google_challenge_service import (
+        consume_google_challenge
+    )
+
+    if not consume_google_challenge(
+        nonce=identity.get("nonce"),
+        role=role
+    ):
+        return jsonify({
+            "success": False,
+            "code": "INVALID_GOOGLE_CHALLENGE",
+            "message": (
+                "Google sign-in has expired or was already used. "
+                "Please try again."
+            )
+        }), 401
+
+    google_sub = identity["google_sub"]
+    email = identity["email"]
+
+    user = User.query.filter_by(
+        google_sub=google_sub
+    ).first()
+
+    if user is not None:
+        if not user.is_active:
+            return jsonify({
+                "success": False,
+                "message": "Your account is inactive."
+            }), 403
+
+        if user.role != role:
+            return jsonify({
+                "success": False,
+                "message": "Please use the correct account login page."
+            }), 403
+
+    else:
+        existing_user = User.query.filter_by(
+            email=email
+        ).first()
+
+        if existing_user is not None:
+            return jsonify({
+                "success": False,
+                "code": "ACCOUNT_LINK_REQUIRED",
+                "message": (
+                    "An account already exists with this email. "
+                    "Sign in with your password to connect Google."
+                )
+            }), 409
+
+        business = None
+
+        if role == "provider":
+            business = data.get("business")
+
+            if not isinstance(business, dict):
+                return jsonify({
+                    "success": False,
+                    "code": "PROVIDER_ONBOARDING_REQUIRED",
+                    "message": "Complete your business information."
+                }), 400
+
+            limits = {
+                "business_name": 150,
+                "category": 100,
+                "location": 255,
+                "description": 2000
+            }
+
+            normalized = {}
+
+            for field, limit in limits.items():
+                value = business.get(field, "")
+
+                if not isinstance(value, str):
+                    return jsonify({
+                        "success": False,
+                        "message": "Invalid business information."
+                    }), 400
+
+                value = value.strip()
+
+                if (
+                    len(value) > limit
+                    or (field != "description" and not value)
+                ):
+                    return jsonify({
+                        "success": False,
+                        "message": f"Invalid business field: {field}."
+                    }), 400
+
+                normalized[field] = value
+
+            business = normalized
+
+        user = User(
+            full_name=identity["full_name"],
+            email=email,
+            google_sub=google_sub,
+            role=role
+        )
+
+        # Preserve compatibility with the existing non-null
+        # password column without assigning a known password.
+        user.set_password(secrets.token_urlsafe(48))
+        user.has_password = False
+
+        try:
+            db.session.add(user)
+            db.session.flush()
+
+            if role == "provider":
+                provider = Provider(
+                    user_id=user.id,
+                    business_name=business["business_name"],
+                    category=business["category"],
+                    location=business["location"],
+                    description=business["description"] or None,
+                    is_verified=False
+                )
+
+                db.session.add(provider)
+
+            db.session.commit()
+
+        except IntegrityError:
+            db.session.rollback()
+
+            return jsonify({
+                "success": False,
+                "message": "Account already exists. Please try again."
+            }), 409
+
+        except Exception:
+            db.session.rollback()
+
+            current_app.logger.exception(
+                "Google account creation failed"
+            )
+
+            return jsonify({
+                "success": False,
+                "message": "Unable to create your account."
+            }), 500
+
+    access_token = create_access_token(
+        identity=str(user.id),
+        additional_claims={
+            "token_version": user.token_version
+        }
+    )
+
+    return jsonify({
+        "success": True,
+        "message": "Google authentication successful.",
+        "access_token": access_token,
+        "user": serialize_personal_profile(user)
+    }), 200
+
+
+# --------------------------------------------------
+# GOOGLE AUTHENTICATION CHALLENGE
+# --------------------------------------------------
+
+@auth_bp.route("/google/challenge", methods=["POST"])
+@limiter.limit("20 per 15 minutes")
+def google_challenge():
+    from app.services.google_challenge_service import (
+        create_google_challenge
+    )
+
+    if not current_app.config.get("GOOGLE_CLIENT_ID"):
+        return jsonify({
+            "success": False,
+            "message": "Google authentication is unavailable."
+        }), 503
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "success": False,
+            "message": "Invalid request data."
+        }), 400
+
+    role = data.get("role")
+
+    if role not in ("customer", "provider"):
+        return jsonify({
+            "success": False,
+            "message": "Invalid account role."
+        }), 400
+
+    nonce = create_google_challenge(role)
+
+    response = jsonify({
+        "success": True,
+        "nonce": nonce,
+        "expires_in": 300
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response, 200
+
+
+# --------------------------------------------------
+# GOOGLE ACCOUNT LINKING CHALLENGE
+# --------------------------------------------------
+
+@auth_bp.route("/google/link/challenge", methods=["POST"])
+@roles_required("customer", "provider")
+@limiter.limit("10 per 15 minutes")
+def google_link_challenge():
+    from app.services.google_challenge_service import (
+        create_google_challenge
+    )
+
+    if not current_app.config.get("GOOGLE_CLIENT_ID"):
+        return jsonify({
+            "success": False,
+            "message": "Google authentication is unavailable."
+        }), 503
+
+    user = db.session.get(
+        User,
+        int(get_jwt_identity())
+    )
+
+    if user.google_sub:
+        return jsonify({
+            "success": False,
+            "message": "A Google account is already connected."
+        }), 409
+
+    nonce = create_google_challenge(
+        role=user.role,
+        purpose="link",
+        user_id=user.id
+    )
+
+    response = jsonify({
+        "success": True,
+        "nonce": nonce,
+        "expires_in": 300
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response, 200
+
+
+# --------------------------------------------------
+# CONNECT GOOGLE TO AN EXISTING ACCOUNT
+# --------------------------------------------------
+
+@auth_bp.route("/google/link", methods=["POST"])
+@roles_required("customer", "provider")
+@limiter.limit("5 per 15 minutes")
+@limiter.limit(
+    "5 per 15 minutes",
+    key_func=authenticated_rate_limit_key
+)
+def link_google_account():
+    from app.services.google_auth_service import (
+        verify_google_credential,
+        GoogleAuthenticationError,
+        GoogleAuthenticationUnavailable
+    )
+
+    from app.services.google_challenge_service import (
+        consume_google_challenge
+    )
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "success": False,
+            "message": "Invalid request data."
+        }), 400
+
+    user_id = int(get_jwt_identity())
+    user = db.session.get(User, user_id)
+
+    if user.google_sub:
+        return jsonify({
+            "success": False,
+            "message": "A Google account is already connected."
+        }), 409
+
+    password = data.get("current_password")
+
+    if (
+        not isinstance(password, str)
+        or not valid_password_input(password)
+        or not user.check_password(password)
+    ):
+        return jsonify({
+            "success": False,
+            "message": "Incorrect current password."
+        }), 401
+
+    try:
+        identity = verify_google_credential(
+            data.get("credential")
+        )
+
+    except GoogleAuthenticationError as exc:
+        return jsonify({
+            "success": False,
+            "message": str(exc)
+        }), 401
+
+    except GoogleAuthenticationUnavailable as exc:
+        return jsonify({
+            "success": False,
+            "message": str(exc)
+        }), 503
+
+    if not consume_google_challenge(
+        nonce=identity.get("nonce"),
+        role=user.role,
+        purpose="link",
+        user_id=user_id
+    ):
+        return jsonify({
+            "success": False,
+            "message": "Google linking request expired or was already used."
+        }), 401
+
+    if identity["email"] != user.email:
+        return jsonify({
+            "success": False,
+            "message": (
+                "Your Google email must match "
+                "your BookEase account email."
+            )
+        }), 400
+
+    google_sub = identity["google_sub"]
+
+    existing = User.query.filter_by(
+        google_sub=google_sub
+    ).first()
+
+    if existing is not None:
+        return jsonify({
+            "success": False,
+            "message": "This Google account is already connected."
+        }), 409
+
+    try:
+        result = db.session.execute(
+            update(User)
+            .where(
+                User.id == user_id,
+                User.is_active.is_(True),
+                User.google_sub.is_(None),
+                User.email == identity["email"],
+                User.token_version == get_jwt()["token_version"]
+            )
+            .values(
+                google_sub=google_sub,
+                updated_at=datetime.now(timezone.utc)
+            )
+        )
+
+        if result.rowcount != 1:
+            db.session.rollback()
+
+            return jsonify({
+                "success": False,
+                "message": "Account changed. Please sign in again."
+            }), 409
+
+        db.session.commit()
+
+    except IntegrityError:
+        db.session.rollback()
+
+        return jsonify({
+            "success": False,
+            "message": "This Google account is already connected."
+        }), 409
+
+    except Exception:
+        db.session.rollback()
+
+        current_app.logger.exception(
+            "Google account linking failed"
+        )
+
+        return jsonify({
+            "success": False,
+            "message": "Unable to connect your Google account."
+        }), 500
+
+    return jsonify({
+        "success": True,
+        "message": "Google account connected successfully.",
+        "user": serialize_personal_profile(user)
     }), 200

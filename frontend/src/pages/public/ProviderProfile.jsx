@@ -1,3 +1,4 @@
+import BusinessImage from '../../components/public/BusinessImage'
 import PublicBusinessLocation from '../../components/maps/PublicBusinessLocation'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -6,7 +7,6 @@ import {
   BadgeCheck,
   MapPin,
   Clock3,
-  Store,
 } from 'lucide-react'
 
 import api from '../../services/api'
@@ -70,12 +70,30 @@ function ProviderDetails({ providerId }) {
 
           <div className="mt-8 overflow-hidden rounded-[32px] border border-border bg-surface shadow-sm">
             <div className="relative flex min-h-72 items-end overflow-hidden bg-[#193C2E] p-8 text-white sm:p-12">
+              {provider.cover_url && (
+                <>
+                  <BusinessImage
+                    provider={provider}
+                    kind="cover"
+                    eager
+                    className="absolute inset-0 h-full w-full"
+                  />
+
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/25"
+                  />
+                </>
+              )}
+
               <div aria-hidden="true" className="absolute -right-16 -top-24 h-96 w-96 rounded-full border border-white/10 bg-white/5" />
 
               <div className="relative">
-                <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xl">
-                  <Store size={30} strokeWidth={1.5} />
-                </div>
+                <BusinessImage
+                  provider={provider}
+                  eager
+                  className="mb-6 h-20 w-20 rounded-2xl border border-white/30 bg-white shadow-lg"
+                />
 
                 <p className="text-sm font-medium text-white/70">
                   {provider.category}

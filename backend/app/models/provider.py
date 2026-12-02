@@ -31,6 +31,17 @@ class Provider(db.Model):
         nullable=False
     )
 
+    # Optional public business branding
+    logo_filename = db.Column(
+        db.String(255),
+        nullable=True
+    )
+
+    cover_filename = db.Column(
+        db.String(255),
+        nullable=True
+    )
+
     # Contact and location
     business_phone = db.Column(
         db.String(20),

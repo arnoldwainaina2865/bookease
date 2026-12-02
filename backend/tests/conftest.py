@@ -34,7 +34,8 @@ def app(tmp_path):
             f"sqlite:///{database_path}"
         ),
         "SQLALCHEMY_TRACK_MODIFICATIONS": False,
-        "AVATAR_UPLOAD_FOLDER": avatar_directory
+        "AVATAR_UPLOAD_FOLDER": avatar_directory,
+        "BRANDING_UPLOAD_FOLDER": tmp_path / "branding"
     })
 
     with application.app_context():
