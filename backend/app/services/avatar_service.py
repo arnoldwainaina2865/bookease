@@ -1,3 +1,10 @@
+from app.services.object_storage_service import (
+    uses_object_storage,
+    upload_image,
+    download_image,
+    delete_image,
+)
+
 
 import re
 import warnings
@@ -150,6 +157,15 @@ def save_avatar(uploaded_file):
 
     # Never use the original uploaded filename.
     filename = f"{uuid4().hex}.webp"
+    if uses_object_storage():
+        upload_image(
+            "avatars",
+            filename,
+            image_buffer.getvalue()
+        )
+
+        return filename
+
     destination = get_avatar_directory() / filename
 
     # Save without overwriting an existing file.
@@ -185,6 +201,9 @@ def get_avatar_path(filename):
 def delete_avatar(filename):
     """Remove an existing profile picture safely."""
 
+    if uses_object_storage():
+        return delete_image("avatars", filename)
+
     path = get_avatar_path(filename)
 
     if path is None:
@@ -196,3 +215,19 @@ def delete_avatar(filename):
 
     except FileNotFoundError:
         return False
+
+
+def get_avatar_image_source(filename):
+    """Return a local path or a cloud image buffer."""
+
+    if uses_object_storage():
+        return download_image(
+            "avatars", filename
+        )
+
+    path = get_avatar_path(filename)
+
+    if path is None or not path.is_file():
+        return None
+
+    return path

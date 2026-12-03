@@ -3,6 +3,9 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 
 from config import Config
+from app.services.configuration_service import (
+    validate_configuration
+)
 from app.extensions import db, migrate, bcrypt, jwt, limiter
 from app.models import (
     User,
@@ -39,6 +42,9 @@ def create_app(test_config=None):
     # Apply optional testing configuration
     if test_config is not None:
         app.config.update(test_config)
+
+    # Validate configuration before initializing extensions.
+    validate_configuration(app)
 
     # Initialize extensions
     db.init_app(app)
@@ -90,8 +96,24 @@ def create_app(test_config=None):
         ).first()
 
         return revoked_token is not None
-    # Allow frontend communication
-    CORS(app)
+    # Restrict cross-origin API requests.
+    CORS(
+        app,
+        resources={
+            r"/api/.*": {
+                "origins": app.config["CORS_ORIGINS"]
+            }
+        },
+        supports_credentials=False,
+        allow_headers=[
+            "Content-Type",
+            "Authorization"
+        ],
+        expose_headers=[
+            "Content-Disposition",
+            "Retry-After"
+        ]
+    )
 
     # Register blueprints
     app.register_blueprint(auth_bp)

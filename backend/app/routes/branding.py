@@ -24,7 +24,7 @@ from app.services.branding_service import (
     BRANDING_FIELDS,
     BrandingValidationError,
     get_branding_max_size,
-    get_branding_path,
+    get_branding_image_source,
     save_branding_image,
     cleanup_branding_image
 )
@@ -47,9 +47,20 @@ def serve_branding_image(provider, kind, private=False):
         BRANDING_FIELDS[kind]
     )
 
-    path = get_branding_path(filename)
+    try:
+        path = get_branding_image_source(filename)
 
-    if path is None or not path.is_file():
+    except OSError:
+        current_app.logger.warning(
+            "Image storage is temporarily unavailable."
+        )
+
+        return jsonify({
+            "success": False,
+            "message": "Image temporarily unavailable."
+        }), 503
+
+    if path is None:
         return error_response("Business image not found.", 404)
 
     response = send_file(

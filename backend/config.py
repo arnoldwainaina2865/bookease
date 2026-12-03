@@ -23,15 +23,83 @@ def get_required_env(name):
     return value
 
 
+def normalize_database_url(url):
+    """Use the installed psycopg 3 PostgreSQL driver."""
+
+    url = url.strip()
+
+    if url.startswith("postgres://"):
+        return url.replace(
+            "postgres://", "postgresql+psycopg://", 1
+        )
+
+    if url.startswith("postgresql://"):
+        return url.replace(
+            "postgresql://", "postgresql+psycopg://", 1
+        )
+
+    return url
+
+
 class Config:
+
+    # Application environment
+    APP_ENV = os.getenv(
+        "APP_ENV", "development"
+    ).strip().lower()
+
+    DEBUG = False
+
+    # Explicit frontend origins
+    CORS_ORIGINS = [
+        origin.strip().rstrip("/")
+        for origin in os.getenv(
+            "CORS_ORIGINS",
+            "http://localhost:5173,"
+            "http://localhost:5174,"
+            "http://127.0.0.1:5173,"
+            "http://127.0.0.1:5174"
+        ).split(",")
+        if origin.strip()
+    ]
+
+    # Image storage backend
+    STORAGE_BACKEND = os.getenv(
+        "STORAGE_BACKEND", "local"
+    ).strip().lower()
+
+    SUPABASE_URL = os.getenv(
+        "SUPABASE_URL", ""
+    ).strip().rstrip("/")
+
+    SUPABASE_SERVICE_ROLE_KEY = os.getenv(
+        "SUPABASE_SERVICE_ROLE_KEY", ""
+    ).strip()
+
+    SUPABASE_STORAGE_BUCKET = os.getenv(
+        "SUPABASE_STORAGE_BUCKET", "bookease-images"
+    ).strip()
+
+    # Persistent storage root
+    UPLOAD_ROOT = Path(
+        os.getenv("UPLOAD_ROOT", "").strip()
+        or str(BASE_DIR / "instance" / "uploads")
+    )
+
     # Flask security
     SECRET_KEY = get_required_env("SECRET_KEY")
 
     # Database connection
-    SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL",
-        "sqlite:///bookease.db"
+    SQLALCHEMY_DATABASE_URI = normalize_database_url(
+        os.getenv(
+            "DATABASE_URL",
+            "sqlite:///bookease.db"
+        )
     )
+
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True
+    }
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
@@ -44,13 +112,26 @@ class Config:
     GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 
 
-        # Password recovery
+    # Password recovery
     PASSWORD_RESET_TOKEN_EXPIRES = timedelta(minutes=30)
 
     FRONTEND_URL = os.getenv(
         "FRONTEND_URL",
         "http://localhost:5173"
     ).rstrip("/")
+
+    # Transactional email provider
+    EMAIL_BACKEND = os.getenv(
+        "EMAIL_BACKEND", "smtp"
+    ).strip().lower()
+
+    RESEND_API_KEY = os.getenv(
+        "RESEND_API_KEY", ""
+    ).strip()
+
+    EMAIL_FROM = os.getenv(
+        "EMAIL_FROM", ""
+    ).strip()
 
     # Email delivery
     SMTP_HOST = os.getenv("SMTP_HOST", "")
@@ -66,7 +147,7 @@ class Config:
     SMTP_TIMEOUT = 10
 
     # Profile picture storage
-    AVATAR_UPLOAD_FOLDER = BASE_DIR / "instance" / "uploads" / "avatars"
+    AVATAR_UPLOAD_FOLDER = UPLOAD_ROOT / "avatars"
 
     # Maximum uploaded image size: 5 MB
     AVATAR_MAX_FILE_SIZE = 5 * 1024 * 1024
@@ -84,9 +165,7 @@ class Config:
     AVATAR_IMAGE_QUALITY = 85
 
     # Public business branding storage
-    BRANDING_UPLOAD_FOLDER = (
-        BASE_DIR / "instance" / "uploads" / "branding"
-    )
+    BRANDING_UPLOAD_FOLDER = UPLOAD_ROOT / "branding"
 
     BRANDING_LOGO_MAX_SIZE = 5 * 1024 * 1024
     BRANDING_COVER_MAX_SIZE = 10 * 1024 * 1024
@@ -104,7 +183,7 @@ class Config:
     BRANDING_IMAGE_QUALITY = 85
 
 
-        # Authentication rate limiting
+    # Authentication rate limiting
     RATELIMIT_STORAGE_URI = os.getenv(
         "RATELIMIT_STORAGE_URI",
         "memory://"

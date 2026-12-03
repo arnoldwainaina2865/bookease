@@ -18,6 +18,8 @@ export default function AccountClosureDialog({
   const navigate = useNavigate()
   const dialogRef = useRef(null)
   const busyRef = useRef(false)
+  const mountedRef = useRef(false)
+  const googleAttemptRef = useRef(null)
 
   const [method, setMethod] = useState(
     account.has_password ? 'password' : 'google'
@@ -37,14 +39,28 @@ export default function AccountClosureDialog({
   useEffect(() => {
     const dialog = dialogRef.current
 
+    mountedRef.current = true
     dialog.showModal()
 
     return () => {
+      mountedRef.current = false
+      googleAttemptRef.current = null
       dialog.close()
     }
   }, [])
 
+  const cancelClosure = () => {
+    if (busyRef.current) return
+
+    googleAttemptRef.current = null
+    mountedRef.current = false
+    onClose()
+  }
+
   const changeMethod = (value) => {
+    if (busyRef.current) return
+
+    googleAttemptRef.current = null
     setMethod(value)
     setPassword('')
     setNonce('')
@@ -53,6 +69,7 @@ export default function AccountClosureDialog({
 
   const submitClosure = async (verification) => {
     if (
+      !mountedRef.current ||
       busyRef.current ||
       confirmation !== 'DELETE' ||
       !account.can_close_account
@@ -61,6 +78,9 @@ export default function AccountClosureDialog({
     busyRef.current = true
     setBusy(true)
     setError('')
+
+    const submittedToken =
+      localStorage.getItem('access_token')
 
     try {
       const response = await closeProviderAccount({
@@ -71,6 +91,10 @@ export default function AccountClosureDialog({
       if (!response.success) {
         throw new Error('Account closure was not confirmed.')
       }
+
+      if (
+        localStorage.getItem('access_token') !== submittedToken
+      ) return
 
       logoutUser()
 
@@ -95,17 +119,35 @@ export default function AccountClosureDialog({
 
   const prepareGoogleVerification = async () => {
     if (
+      !mountedRef.current ||
       busyRef.current ||
-      confirmation !== 'DELETE'
+      confirmation !== 'DELETE' ||
+      !account.can_close_account
     ) return
 
     busyRef.current = true
     setBusy(true)
     setError('')
 
+    googleAttemptRef.current = null
+
+    const requestedToken =
+      localStorage.getItem('access_token')
+
     try {
       const response =
         await requestAccountClosureChallenge()
+
+      if (
+        !mountedRef.current ||
+        !requestedToken ||
+        requestedToken !== localStorage.getItem('access_token')
+      ) return
+
+      googleAttemptRef.current = {
+        nonce: response.nonce,
+        token: requestedToken,
+      }
 
       setNonce(response.nonce)
     } catch (err) {
@@ -137,7 +179,7 @@ export default function AccountClosureDialog({
       onCancel={(event) => {
         event.preventDefault()
 
-        if (!busyRef.current) onClose()
+        cancelClosure()
       }}
       className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-card border border-border bg-surface p-0 text-foreground shadow-xl backdrop:bg-black/50"
     >
@@ -164,7 +206,7 @@ export default function AccountClosureDialog({
           type="button"
           aria-label="Close dialog"
           disabled={busy}
-          onClick={onClose}
+          onClick={cancelClosure}
           className="rounded-button p-1 text-muted"
         >
           <X size={20} />
@@ -253,6 +295,9 @@ export default function AccountClosureDialog({
             spellCheck={false}
             placeholder="DELETE"
             onChange={(event) => {
+              if (busyRef.current) return
+
+              googleAttemptRef.current = null
               setConfirmation(event.target.value)
               setNonce('')
             }}
@@ -282,6 +327,18 @@ export default function AccountClosureDialog({
                   key={nonce}
                   nonce={nonce}
                   onSuccess={(response) => {
+                    const attempt = googleAttemptRef.current
+
+                    if (
+                      !mountedRef.current ||
+                      busyRef.current ||
+                      !attempt ||
+                      attempt.nonce !== nonce ||
+                      attempt.token !== localStorage.getItem('access_token')
+                    ) return
+
+                    googleAttemptRef.current = null
+
                     if (!response.credential) {
                       setError('Google credential unavailable.')
                       setNonce('')
@@ -294,6 +351,13 @@ export default function AccountClosureDialog({
                     })
                   }}
                   onError={() => {
+                    if (
+                      !mountedRef.current ||
+                      googleAttemptRef.current?.nonce !== nonce
+                    ) return
+
+                    googleAttemptRef.current = null
+
                     setError('Google verification failed.')
                     setNonce('')
                   }}
@@ -320,7 +384,7 @@ export default function AccountClosureDialog({
           <button
             type="button"
             disabled={busy}
-            onClick={onClose}
+            onClick={cancelClosure}
             className="rounded-button border border-border px-4 py-2.5 text-sm font-medium"
           >
             Cancel

@@ -34,3 +34,5 @@ pyasn1_modules==0.4.2
 pycparser==3.12
 requests==2.34.2
 urllib3==2.8.0
+gunicorn==27.0.1
+redis==8.2.0

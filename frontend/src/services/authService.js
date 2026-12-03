@@ -1,6 +1,11 @@
 
 import api from './api'
 
+import {
+  clearSession,
+  isTokenExpired,
+} from './sessionService'
+
 export const loginUser = async (email, password) => {
   const response = await api.post('/auth/login', {
     email,
@@ -21,8 +26,7 @@ export const loginUser = async (email, password) => {
 }
 
 export const logoutUser = () => {
-  localStorage.removeItem('access_token')
-  localStorage.removeItem('user')
+  clearSession()
 }
 const logoutRequests = new Map()
 
@@ -105,13 +109,19 @@ export const secureLogoutUser = async () => {
 }
 
 export const getCurrentUser = () => {
-  const user = localStorage.getItem('user')
+  try {
+    const user = localStorage.getItem('user')
 
-  return user ? JSON.parse(user) : null
+    return user ? JSON.parse(user) : null
+  } catch {
+    return null
+  }
 }
 
 export const isAuthenticated = () => {
-  return Boolean(localStorage.getItem('access_token'))
+  const token = localStorage.getItem('access_token')
+
+  return Boolean(token && !isTokenExpired(token))
 }
 
 // Register either a customer or a service provider.

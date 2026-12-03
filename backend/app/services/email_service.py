@@ -1,3 +1,4 @@
+import requests
 import smtplib
 import ssl
 
@@ -12,10 +13,15 @@ def send_password_reset_email(recipient, token):
 
     config = current_app.config
 
+    backend = config.get("EMAIL_BACKEND", "smtp")
+
+    if backend not in {"smtp", "resend"}:
+        raise RuntimeError("Unsupported email backend.")
+
     required_settings = (
-        "SMTP_HOST",
-        "SMTP_FROM_EMAIL",
-        "FRONTEND_URL",
+        ("RESEND_API_KEY", "EMAIL_FROM", "FRONTEND_URL")
+        if backend == "resend"
+        else ("SMTP_HOST", "SMTP_FROM_EMAIL", "FRONTEND_URL")
     )
 
     if not all(config.get(key) for key in required_settings):
@@ -38,7 +44,11 @@ def send_password_reset_email(recipient, token):
     message = EmailMessage()
 
     message["Subject"] = "Reset your BookEase password"
-    message["From"] = config["SMTP_FROM_EMAIL"]
+    message["From"] = (
+        config["EMAIL_FROM"]
+        if backend == "resend"
+        else config["SMTP_FROM_EMAIL"]
+    )
     message["To"] = recipient
 
     message.set_content(
@@ -53,6 +63,37 @@ def send_password_reset_email(recipient, token):
         "Regards,\n"
         "The BookEase Team"
     )
+
+    if backend == "resend":
+        try:
+            response = requests.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": (
+                        f"Bearer {config['RESEND_API_KEY']}"
+                    ),
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "from": str(message["From"]),
+                    "to": [recipient],
+                    "subject": str(message["Subject"]),
+                    "text": message.get_content(),
+                },
+                timeout=(5, 15),
+                allow_redirects=False,
+            )
+        except requests.RequestException:
+            raise RuntimeError(
+                "Email delivery request failed."
+            ) from None
+
+        if not 200 <= response.status_code < 300:
+            raise RuntimeError(
+                "Email provider rejected the request."
+            )
+
+        return
 
     if not config["SMTP_USE_TLS"]:
         raise RuntimeError("Secure SMTP transport is required.")

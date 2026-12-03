@@ -24,7 +24,7 @@ from app.routes.services import services_bp
 from app.services.branding_service import (
     BrandingValidationError,
     get_branding_max_size,
-    get_branding_path,
+    get_branding_image_source,
     save_branding_image,
     cleanup_branding_image
 )
@@ -52,9 +52,20 @@ def get_owned_service(service_id):
 
 def serve_service_image(service, private=False):
 
-    path = get_branding_path(service.image_filename)
+    try:
+        path = get_branding_image_source(service.image_filename)
 
-    if path is None or not path.is_file():
+    except OSError:
+        current_app.logger.warning(
+            "Image storage is temporarily unavailable."
+        )
+
+        return jsonify({
+            "success": False,
+            "message": "Image temporarily unavailable."
+        }), 503
+
+    if path is None:
         return error_response(
             "Service photograph not found.", 404
         )

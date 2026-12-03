@@ -8,32 +8,15 @@ import {
   useLocation,
 } from 'react-router-dom'
 
-import UnifiedAuth from './pages/auth/UnifiedAuth'
-import ForgotPassword from './pages/auth/ForgotPassword'
-import ResetPassword from './pages/auth/ResetPassword'
-
-import ProviderDashboard from './pages/provider/ProviderDashboard'
-
-import Bookings from './pages/provider/Bookings'
-import Services from './pages/provider/Services'
-import Customers from './pages/provider/Customers'
-import Reviews from './pages/provider/Reviews'
-import Settings from './pages/provider/Settings'
-
-import CustomerDashboard from './pages/customer/CustomerDashboard'
-import BookAppointment from './pages/customer/BookAppointment'
-import CustomerBookings from './pages/customer/CustomerBookings'
 import CustomerLayout from './components/layout/CustomerLayout'
 import PublicLayout from './components/layout/PublicLayout'
-import Profile from './pages/profile/Profile'
-import ChangePassword from './pages/profile/ChangePassword'
+
 import DashboardLayout from './components/layout/DashboardLayout'
 
 import {
   getCurrentUser,
   isAuthenticated,
 } from './services/authService'
-
 
 // Protect provider-only pages.
 function ProviderRoute({ children }) {
@@ -46,7 +29,6 @@ function ProviderRoute({ children }) {
   return children
 }
 
-
 // Protect customer-only pages.
 function CustomerRoute({ children }) {
   const user = getCurrentUser()
@@ -57,7 +39,6 @@ function CustomerRoute({ children }) {
 
   return children
 }
-
 
 // Redirect authenticated users to their correct workspace.
 function HomeRedirect() {
@@ -73,7 +54,6 @@ function HomeRedirect() {
 
   return <Navigate to="/login" replace />
 }
-
 
 // Unified authentication route.
 function AuthRoute({ role, mode }) {
@@ -101,7 +81,6 @@ function AuthRoute({ role, mode }) {
   )
 }
 
-
 function LegacyAuthRedirect({ mode }) {
   const location = useLocation()
   const params = new URLSearchParams(location.search)
@@ -127,7 +106,6 @@ function LegacyAuthRedirect({ mode }) {
   )
 }
 
-
 // Display public reviews using the appropriate workspace.
 function ReviewsLayout({ children }) {
   const user = getCurrentUser()
@@ -147,10 +125,19 @@ function ReviewsLayout({ children }) {
   )
 }
 
-
 function App() {
   return (
     <BrowserRouter>
+      <AnalyticsSuspense
+        fallback={
+          <div
+            role="status"
+            className="flex min-h-screen items-center justify-center bg-background text-muted"
+          >
+            Loading BookEase...
+          </div>
+        }
+      >
       <Routes>
 
         <Route
@@ -171,7 +158,6 @@ function App() {
           }
         />
 
-
         <Route
           path="/services"
           element={
@@ -186,7 +172,6 @@ function App() {
             </AnalyticsSuspense>
           }
         />
-
 
         <Route
           path="/businesses/:providerId"
@@ -235,7 +220,6 @@ function App() {
         <Route path="/customer/register" element={<AuthRoute role="customer" mode="register" />} />
         <Route path="/provider/login" element={<AuthRoute role="provider" mode="login" />} />
         <Route path="/provider/register" element={<AuthRoute role="provider" mode="register" />} />
-
 
         {/* Provider workspace */}
         <Route
@@ -332,7 +316,6 @@ function App() {
   }
 />
 
-
         {/* Customer workspace */}
         <Route
           path="/customer/dashboard"
@@ -392,12 +375,12 @@ function App() {
         <Route path="*" element={<HomeRedirect />} />
 
       </Routes>
+      </AnalyticsSuspense>
     </BrowserRouter>
   )
 }
 
 export default App
-
 
 const Analytics = lazyAnalytics(
   () => import('./pages/provider/Analytics')
@@ -415,7 +398,62 @@ const ProviderProfile = lazyAnalytics(
   () => import('./pages/public/ProviderProfile')
 )
 
-
 const MarketplaceReviewsPage = lazyAnalytics(
   () => import('./pages/public/MarketplaceReviewsPage')
+)
+
+const UnifiedAuth = lazyAnalytics(
+  () => import('./pages/auth/UnifiedAuth')
+)
+
+const ForgotPassword = lazyAnalytics(
+  () => import('./pages/auth/ForgotPassword')
+)
+
+const ResetPassword = lazyAnalytics(
+  () => import('./pages/auth/ResetPassword')
+)
+
+const ProviderDashboard = lazyAnalytics(
+  () => import('./pages/provider/ProviderDashboard')
+)
+
+const Bookings = lazyAnalytics(
+  () => import('./pages/provider/Bookings')
+)
+
+const Services = lazyAnalytics(
+  () => import('./pages/provider/Services')
+)
+
+const Customers = lazyAnalytics(
+  () => import('./pages/provider/Customers')
+)
+
+const Reviews = lazyAnalytics(
+  () => import('./pages/provider/Reviews')
+)
+
+const Settings = lazyAnalytics(
+  () => import('./pages/provider/Settings')
+)
+
+const CustomerDashboard = lazyAnalytics(
+  () => import('./pages/customer/CustomerDashboard')
+)
+
+const BookAppointment = lazyAnalytics(
+  () => import('./pages/customer/BookAppointment')
+)
+
+const CustomerBookings = lazyAnalytics(
+  () => import('./pages/customer/CustomerBookings')
+)
+
+const Profile = lazyAnalytics(
+  () => import('./pages/profile/Profile')
+)
+
+const ChangePassword = lazyAnalytics(
+  () => import('./pages/profile/ChangePassword')
 )

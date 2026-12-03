@@ -1,3 +1,10 @@
+from app.services.object_storage_service import (
+    uses_object_storage,
+    upload_image,
+    download_image,
+    delete_image,
+)
+
 import re
 import warnings
 
@@ -170,6 +177,15 @@ def save_branding_image(uploaded_file, kind):
 
     filename = f"{uuid4().hex}.webp"
 
+    if uses_object_storage():
+        upload_image(
+            "branding",
+            filename,
+            buffer.getvalue()
+        )
+
+        return filename
+
     destination = get_branding_directory() / filename
 
     created = False
@@ -196,6 +212,10 @@ def cleanup_branding_image(filename):
         return
 
     try:
+        if uses_object_storage():
+            delete_image("branding", filename)
+            return
+
         path = get_branding_path(filename)
 
         if path is not None:
@@ -243,3 +263,19 @@ def serialize_service_image(service, private=False):
             f"{base}?v={service.image_filename[:-5]}"
         )
     }
+
+
+def get_branding_image_source(filename):
+    """Return a local path or a cloud image buffer."""
+
+    if uses_object_storage():
+        return download_image(
+            "branding", filename
+        )
+
+    path = get_branding_path(filename)
+
+    if path is None or not path.is_file():
+        return None
+
+    return path

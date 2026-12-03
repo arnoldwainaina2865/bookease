@@ -35,7 +35,7 @@ import secrets
 from datetime import datetime, timezone
 from app.services.avatar_service import (
     save_avatar,
-    get_avatar_path,
+    get_avatar_image_source,
     delete_avatar,
     AvatarValidationError
 )
@@ -680,9 +680,20 @@ def get_current_user_avatar():
     user_id = int(get_jwt_identity())
     user = db.session.get(User, user_id)
 
-    path = get_avatar_path(user.avatar_filename)
+    try:
+        path = get_avatar_image_source(user.avatar_filename)
 
-    if path is None or not path.is_file():
+    except OSError:
+        current_app.logger.warning(
+            "Image storage is temporarily unavailable."
+        )
+
+        return jsonify({
+            "success": False,
+            "message": "Image temporarily unavailable."
+        }), 503
+
+    if path is None:
         return jsonify({
             "success": False,
             "message": "Profile picture not found."
