@@ -240,7 +240,8 @@ def get_public_service_image(service_id):
         .filter(
             Service.id == service_id,
             Service.is_active.is_(True),
-            Provider.is_available.is_(True)
+            Provider.is_available.is_(True),
+            Provider.user.has(is_active=True)
         )
         .first()
     )

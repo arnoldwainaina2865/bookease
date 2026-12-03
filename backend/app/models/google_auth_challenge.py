@@ -53,12 +53,12 @@ class GoogleAuthChallenge(db.Model):
             name="ck_google_challenge_role"
         ),
         db.CheckConstraint(
-            "purpose IN ('authenticate', 'link')",
+            "purpose IN ('authenticate', 'link', 'close_account')",
             name="ck_google_challenge_purpose"
         ),
         db.CheckConstraint(
             "(purpose = 'authenticate' AND user_id IS NULL) OR "
-            "(purpose = 'link' AND user_id IS NOT NULL)",
+            "(purpose IN ('link', 'close_account') AND user_id IS NOT NULL)",
             name="ck_google_challenge_user"
         ),
     )

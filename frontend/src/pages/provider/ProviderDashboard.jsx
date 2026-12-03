@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { Star, ArrowUpRight } from 'lucide-react'
 import BusinessListingCard from '../../components/provider/BusinessListingCard'
 
 import { useEffect, useState } from 'react'
@@ -236,6 +238,33 @@ const stats = [
             />
           ))}
         </section>
+
+        {/* Customer feedback */}
+        <Link
+          to="/provider/reviews"
+          className="group flex flex-wrap items-center justify-between gap-4 rounded-card border border-border bg-surface p-5 transition hover:border-primary/40"
+        >
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <Star size={23} />
+            </div>
+
+            <div>
+              <h2 className="font-semibold text-foreground">
+                Customer reviews
+              </h2>
+
+              <p className="mt-1 text-sm text-muted">
+                View customer feedback and business ratings.
+              </p>
+            </div>
+          </div>
+
+          <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
+            View reviews
+            <ArrowUpRight size={17} />
+          </span>
+        </Link>
 
         {/* Public business listing */}
         <BusinessListingCard />

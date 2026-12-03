@@ -1,3 +1,4 @@
+import BookingReview from '../../components/reviews/BookingReview'
 import AppointmentLocation from '../../components/maps/AppointmentLocation'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import { useConfirm } from '../../hooks/useConfirm'
@@ -204,6 +205,24 @@ const handleCancelBooking = async (booking) => {
   }
 }
 
+
+// Update the appointment after a review is saved or deleted.
+const handleReviewUpdated = (bookingId, review) => {
+  setBookings((previous) =>
+    previous.map((booking) =>
+      booking.id === bookingId
+        ? {
+            ...booking,
+            review,
+            can_review: booking.status === 'completed' && !review,
+          }
+        : booking
+    )
+  )
+
+  setError('')
+  setSuccessMessage('')
+}
 
 // Filter the currently loaded bookings by service or provider.
 const filteredBookings = bookings.filter((booking) => {
@@ -453,6 +472,11 @@ const filteredBookings = bookings.filter((booking) => {
 
 
         </div>
+
+        <BookingReview
+          booking={booking}
+          onUpdated={handleReviewUpdated}
+        />
       </div>
     ))
   )}

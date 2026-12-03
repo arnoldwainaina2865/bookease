@@ -1,3 +1,4 @@
+import AccountManagement from '../../components/provider/AccountManagement'
 import BusinessBrandingEditor from '../../components/provider/BusinessBrandingEditor'
 import BusinessListingCard from '../../components/provider/BusinessListingCard'
 import { useLocation } from 'react-router-dom'
@@ -624,6 +625,10 @@ function Settings() {
 
 
         <BusinessBrandingEditor />
+
+        <div className="max-w-5xl">
+          <AccountManagement />
+        </div>
 
       </div>
 

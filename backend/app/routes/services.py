@@ -1,3 +1,4 @@
+from app.services.review_service import get_provider_rating_summaries
 from app.services.branding_service import serialize_service_image
 from app.services.branding_service import serialize_branding
 from decimal import Decimal, InvalidOperation
@@ -45,7 +46,8 @@ def get_services():
         .join(Provider)
         .filter(
             Service.is_active.is_(True),
-            Provider.is_available.is_(True)
+            Provider.is_available.is_(True),
+            Provider.user.has(is_active=True)
         )
     )
 
@@ -133,6 +135,10 @@ def get_services():
         error_out=False
     )
 
+    ratings = get_provider_rating_summaries(
+        service.provider_id for service in pagination.items
+    )
+
     services = []
 
     for service in pagination.items:
@@ -153,7 +159,8 @@ def get_services():
                 **serialize_branding(provider),
                 "latitude": provider.latitude,
                 "longitude": provider.longitude,
-                "is_verified": provider.is_verified
+                "is_verified": provider.is_verified,
+                **ratings[provider.id]
             }
         })
 
@@ -235,7 +242,8 @@ def get_service_availability(service_id):
         .filter(
             Service.id == service_id,
             Service.is_active.is_(True),
-            Provider.is_available.is_(True)
+            Provider.is_available.is_(True),
+            Provider.user.has(is_active=True)
         )
         .first()
     )
@@ -403,7 +411,12 @@ def get_service_availability(service_id):
 # PUBLIC MARKETPLACE SERIALIZATION
 # --------------------------------------------------
 
-def serialize_public_provider(provider):
+def serialize_public_provider(provider, rating_summary=None):
+    if rating_summary is None:
+        rating_summary = get_provider_rating_summaries(
+            [provider.id]
+        )[provider.id]
+
     return {
         "id": provider.id,
         "business_name": provider.business_name,
@@ -412,11 +425,12 @@ def serialize_public_provider(provider):
         **serialize_branding(provider),
         "latitude": provider.latitude,
         "longitude": provider.longitude,
-        "is_verified": provider.is_verified
+        "is_verified": provider.is_verified,
+        **rating_summary
     }
 
 
-def serialize_public_service(service):
+def serialize_public_service(service, rating_summary=None):
     return {
         "id": service.id,
         **serialize_service_image(service),
@@ -424,7 +438,10 @@ def serialize_public_service(service):
         "description": service.description,
         "price": str(service.price),
         "duration_minutes": service.duration_minutes,
-        "provider": serialize_public_provider(service.provider)
+        "provider": serialize_public_provider(
+            service.provider,
+            rating_summary
+        )
     }
 
 
@@ -441,7 +458,8 @@ def get_public_service(service_id):
         .filter(
             Service.id == service_id,
             Service.is_active.is_(True),
-            Provider.is_available.is_(True)
+            Provider.is_available.is_(True),
+            Provider.user.has(is_active=True)
         )
         .first()
     )
@@ -468,9 +486,10 @@ def get_public_service(service_id):
 )
 def get_public_provider(provider_id):
 
-    provider = Provider.query.filter_by(
-        id=provider_id,
-        is_available=True
+    provider = Provider.query.filter(
+        Provider.id == provider_id,
+        Provider.is_available.is_(True),
+        Provider.user.has(is_active=True)
     ).first()
 
     if provider is None:
@@ -496,7 +515,14 @@ def get_public_provider(provider_id):
         .all()
     )
 
-    profile = serialize_public_provider(provider)
+    rating_summary = get_provider_rating_summaries(
+        [provider.id]
+    )[provider.id]
+
+    profile = serialize_public_provider(
+        provider,
+        rating_summary
+    )
 
     profile.update({
         "description": provider.description,
@@ -526,7 +552,10 @@ def get_public_provider(provider_id):
         "success": True,
         "provider": profile,
         "services": [
-            serialize_public_service(service)
+            serialize_public_service(
+                service,
+                rating_summary
+            )
             for service in services
         ],
         "business_hours": business_hours
@@ -579,7 +608,8 @@ def get_public_providers():
             service_summary.c.total_services,
             service_summary.c.starting_price
         )
-        .filter(Provider.is_available.is_(True))
+        .filter(Provider.is_available.is_(True),
+            Provider.user.has(is_active=True))
     )
 
     if search:
@@ -619,10 +649,18 @@ def get_public_providers():
         )
     )
 
+    ratings = get_provider_rating_summaries(
+        provider.id
+        for provider, _, _ in pagination.items
+    )
+
     businesses = []
 
     for provider, total_services, starting_price in pagination.items:
-        business = serialize_public_provider(provider)
+        business = serialize_public_provider(
+            provider,
+            ratings[provider.id]
+        )
 
         business.update({
             "description": provider.description,

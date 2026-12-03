@@ -1,3 +1,4 @@
+import BusinessRating from '../reviews/BusinessRating'
 import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
@@ -54,6 +55,13 @@ export default function BusinessCard({ business }) {
             />
           )}
         </h3>
+
+        <div className="mt-3">
+          <BusinessRating
+            average={business.average_rating}
+            count={business.review_count}
+          />
+        </div>
 
         <p className="mt-3 flex items-start gap-2 text-sm text-muted">
           <MapPin size={16} className="mt-0.5 shrink-0" />

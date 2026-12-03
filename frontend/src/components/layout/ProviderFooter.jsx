@@ -1,3 +1,4 @@
+
 import { Link } from 'react-router-dom'
 import { Scissors, ArrowUp } from 'lucide-react'
 
@@ -9,6 +10,7 @@ const groups = [
       ['Bookings', '/provider/bookings'],
       ['Services', '/provider/services'],
       ['Customers', '/provider/customers'],
+      ['Reviews & Ratings', '/provider/reviews'],
       ['Analytics', '/provider/analytics'],
     ],
   },

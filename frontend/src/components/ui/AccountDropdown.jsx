@@ -333,8 +333,22 @@ function AccountDropdown() {
                 <button
                   key={item.label}
                   type="button"
-                  disabled
-                  className="flex min-h-11 w-full cursor-not-allowed items-center gap-3 rounded-button px-3 py-2.5 text-left text-sm text-muted opacity-60"
+                  onClick={() => {
+                    setIsOpen(false)
+
+                    const prefix = isProvider
+                      ? '/provider'
+                      : '/customer'
+
+                    navigate(
+                      Icon === LockKeyhole
+                        ? `${prefix}/change-password`
+                        : isProvider
+                          ? '/provider/settings'
+                          : '/customer/profile'
+                    )
+                  }}
+                  className="flex min-h-11 w-full items-center gap-3 rounded-button px-3 py-2.5 text-left text-sm text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
                 >
                   <Icon
                     size={18}
@@ -346,9 +360,7 @@ function AccountDropdown() {
                     {item.label}
                   </span>
 
-                  <span className="text-[10px]">
-                    Soon
-                  </span>
+
                 </button>
               )
             })}

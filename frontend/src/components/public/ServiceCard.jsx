@@ -1,3 +1,4 @@
+import BusinessRating from '../reviews/BusinessRating'
 import ServiceImage from './ServiceImage'
 import BusinessImage from './BusinessImage'
 import { Link } from 'react-router-dom'
@@ -68,6 +69,13 @@ export default function ServiceCard({ service }) {
           <p className="mt-1 text-xs text-muted">
             {provider.category}
           </p>
+
+          <div className="mt-1.5">
+            <BusinessRating
+              average={provider.average_rating}
+              count={provider.review_count}
+            />
+          </div>
         </div>
       </div>
 

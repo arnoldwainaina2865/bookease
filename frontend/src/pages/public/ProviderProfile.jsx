@@ -1,3 +1,5 @@
+import BusinessRating from '../../components/reviews/BusinessRating'
+import ReviewsPanel from '../../components/reviews/ReviewsPanel'
 import BusinessImage from '../../components/public/BusinessImage'
 import PublicBusinessLocation from '../../components/maps/PublicBusinessLocation'
 import { useEffect, useState } from 'react'
@@ -109,6 +111,16 @@ function ProviderDetails({ providerId }) {
                     {provider.location}
                   </span>
 
+                  <a
+                    href="#business-reviews"
+                    className="hover:underline"
+                  >
+                    <BusinessRating
+                      average={provider.average_rating}
+                      count={provider.review_count}
+                    />
+                  </a>
+
                   {provider.is_verified && (
                     <span className="flex items-center gap-2">
                       <BadgeCheck size={18} />
@@ -209,6 +221,26 @@ function ProviderDetails({ providerId }) {
             This business has no available services.
           </p>
         )}
+      </section>
+
+      <section
+        id="business-reviews"
+        className="mx-auto max-w-7xl scroll-mt-24 px-5 pb-16 lg:px-8"
+      >
+        <h2 className="font-heading text-3xl font-bold">
+          Customer reviews
+        </h2>
+
+        <p className="mt-3 text-muted">
+          Discover what customers say about this business.
+        </p>
+
+        <div className="mt-8">
+          <ReviewsPanel
+            key={provider.id}
+            providerId={provider.id}
+          />
+        </div>
       </section>
 
       <PublicBusinessLocation provider={provider} />

@@ -267,7 +267,19 @@ def create_booking():
     # Retrieve service provider
     provider = service.provider
 
-    if not provider or not provider.is_available:
+    if provider is not None:
+        from app.services.provider_lock_service import lock_provider
+
+        provider = lock_provider(provider.id)
+
+        if provider is not None:
+            db.session.refresh(provider.user)
+
+    if (
+        not provider
+        or not provider.is_available
+        or not provider.user.is_active
+    ):
         return jsonify({
             "success": False,
             "message": "This service provider is currently unavailable."
@@ -433,6 +445,9 @@ def serialize_booking_provider(provider):
 @customer_bp.route("/bookings", methods=["GET"])
 @roles_required("customer")
 def get_customer_bookings():
+    from app.models import Review
+    from app.services.review_service import serialize_datetime
+
 
     # Get the logged-in customer's ID from the JWT
     customer_id = int(get_jwt_identity())
@@ -488,10 +503,24 @@ def get_customer_bookings():
         )
     )
 
+    booking_ids = [
+        booking.id for booking in pagination.items
+    ]
+
+    reviews_by_booking = {
+        review.booking_id: review
+        for review in Review.query.filter(
+            Review.booking_id.in_(booking_ids),
+            Review.customer_id == customer_id
+        ).all()
+    }
+
     bookings = []
 
     # Format each booking for the API response
     for booking in pagination.items:
+        review = reviews_by_booking.get(booking.id)
+
 
         start_at = booking.start_at
         end_at = booking.end_at
@@ -521,7 +550,18 @@ def get_customer_bookings():
             "end_at": end_at,
             "status": booking.status,
             "total_price": str(booking.total_price),
-            "customer_notes": booking.customer_notes
+            "customer_notes": booking.customer_notes,
+            "can_review": (
+                booking.status == "completed"
+                and review is None
+            ),
+            "review": {
+                "id": review.id,
+                "rating": review.rating,
+                "comment": review.comment,
+                "created_at": serialize_datetime(review.created_at),
+                "updated_at": serialize_datetime(review.updated_at)
+            } if review else None
         })
 
     return jsonify({

@@ -1,3 +1,4 @@
+import ToastNotifications from './components/ui/ToastNotifications'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GoogleOAuthProvider } from '@react-oauth/google'
@@ -22,5 +23,6 @@ createRoot(document.getElementById('root')).render(
         <App />
       )}
     </ThemeProvider>
-  </StrictMode>,
+    <ToastNotifications />
+    </StrictMode>,
 )

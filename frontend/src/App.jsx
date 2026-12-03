@@ -17,12 +17,14 @@ import ProviderDashboard from './pages/provider/ProviderDashboard'
 import Bookings from './pages/provider/Bookings'
 import Services from './pages/provider/Services'
 import Customers from './pages/provider/Customers'
+import Reviews from './pages/provider/Reviews'
 import Settings from './pages/provider/Settings'
 
 import CustomerDashboard from './pages/customer/CustomerDashboard'
 import BookAppointment from './pages/customer/BookAppointment'
 import CustomerBookings from './pages/customer/CustomerBookings'
 import CustomerLayout from './components/layout/CustomerLayout'
+import PublicLayout from './components/layout/PublicLayout'
 import Profile from './pages/profile/Profile'
 import ChangePassword from './pages/profile/ChangePassword'
 import DashboardLayout from './components/layout/DashboardLayout'
@@ -126,6 +128,26 @@ function LegacyAuthRedirect({ mode }) {
 }
 
 
+// Display public reviews using the appropriate workspace.
+function ReviewsLayout({ children }) {
+  const user = getCurrentUser()
+
+  if (isAuthenticated() && user?.role === 'customer') {
+    return (
+      <CustomerLayout>
+        {children}
+      </CustomerLayout>
+    )
+  }
+
+  return (
+    <PublicLayout>
+      {children}
+    </PublicLayout>
+  )
+}
+
+
 function App() {
   return (
     <BrowserRouter>
@@ -178,6 +200,27 @@ function App() {
             >
               <ProviderProfile />
             </AnalyticsSuspense>
+          }
+        />
+
+        {/* Public marketplace reviews */}
+        <Route
+          path="/reviews"
+          element={
+            <ReviewsLayout>
+              <AnalyticsSuspense
+                fallback={
+                  <div
+                    role="status"
+                    className="flex min-h-64 items-center justify-center text-muted"
+                  >
+                    Loading customer reviews...
+                  </div>
+                }
+              >
+                <MarketplaceReviewsPage />
+              </AnalyticsSuspense>
+            </ReviewsLayout>
           }
         />
 
@@ -247,6 +290,15 @@ function App() {
           element={
             <ProviderRoute>
               <Customers />
+            </ProviderRoute>
+          }
+        />
+
+        <Route
+          path="/provider/reviews"
+          element={
+            <ProviderRoute>
+              <Reviews />
             </ProviderRoute>
           }
         />
@@ -361,4 +413,9 @@ const Marketplace = lazyAnalytics(
 
 const ProviderProfile = lazyAnalytics(
   () => import('./pages/public/ProviderProfile')
+)
+
+
+const MarketplaceReviewsPage = lazyAnalytics(
+  () => import('./pages/public/MarketplaceReviewsPage')
 )

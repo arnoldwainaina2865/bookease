@@ -10,6 +10,7 @@ import {
 const navigation = [
   { label: 'Home', href: '/' },
   { label: 'Services', href: '/services' },
+  { label: 'Reviews', href: '/reviews' },
   { label: 'How it works', href: '/#how-it-works' },
   { label: 'About', href: '/#about' },
   { label: 'FAQ', href: '/#faq' },
@@ -24,7 +25,9 @@ export default function PublicHeader() {
       ? pathname === '/'
       : href === '/services'
         ? pathname === '/services' || pathname.startsWith('/businesses/')
-        : false
+        : href === '/reviews'
+          ? pathname === '/reviews'
+          : false
 
   const user = getCurrentUser()
   const authenticated = isAuthenticated() &&
@@ -54,7 +57,7 @@ export default function PublicHeader() {
 
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-7 lg:flex"
+          className="hidden items-center gap-4 lg:flex xl:gap-7"
         >
           {navigation.map((item) => {
             const Component = item.href.includes('#') ? 'a' : Link

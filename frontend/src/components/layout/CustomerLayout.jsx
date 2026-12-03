@@ -16,6 +16,7 @@ import {
   PanelLeftOpen,
   ShieldCheck,
   UserRound,
+  Star,
 } from 'lucide-react'
 
 import {
@@ -46,6 +47,11 @@ const navigation = [
     label: 'Book a Service',
     path: '/customer/book',
     icon: PlusCircle,
+  },
+  {
+    label: 'Reviews & Ratings',
+    path: '/reviews',
+    icon: Star,
   },
   {
     label: 'My Profile',
@@ -399,6 +405,35 @@ function CustomerLayout({ children }) {
               </p>
             </div>
           </div>
+
+          {/* Desktop header navigation */}
+          <nav
+            aria-label="Customer header navigation"
+            className="hidden min-w-0 flex-1 flex-wrap items-center justify-center gap-1 xl:flex"
+          >
+            {[
+              { label: 'Overview', path: '/customer/dashboard' },
+              { label: 'Discover services', path: '/services' },
+              { label: 'My Bookings', path: '/customer/bookings' },
+              { label: 'Book a Service', path: '/customer/book' },
+              { label: 'Reviews', path: '/reviews' },
+            ].map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end
+                className={({ isActive }) =>
+                  `whitespace-nowrap rounded-button px-3 py-2 text-xs font-medium transition-colors ${
+                    isActive
+                      ? 'bg-primary-soft text-primary'
+                      : 'text-muted hover:bg-surface-muted hover:text-foreground'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
 
           {/* Header actions */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
