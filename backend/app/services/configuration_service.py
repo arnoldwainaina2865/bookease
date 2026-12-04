@@ -121,9 +121,17 @@ def validate_configuration(app):
             "SUPABASE_URL must be an HTTPS origin."
         )
 
-    if not app.config.get("SUPABASE_SERVICE_ROLE_KEY"):
+    secret_key = app.config.get("SUPABASE_SECRET_KEY", "")
+    legacy_key = app.config.get("SUPABASE_SERVICE_ROLE_KEY", "")
+
+    if secret_key and not secret_key.startswith("sb_secret_"):
         errors.append(
-            "SUPABASE_SERVICE_ROLE_KEY is required."
+            "SUPABASE_SECRET_KEY must be a Supabase secret key."
+        )
+
+    if not secret_key and not legacy_key:
+        errors.append(
+            "SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY is required."
         )
 
     bucket = app.config.get(

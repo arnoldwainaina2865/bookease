@@ -44,17 +44,32 @@ def storage_request(method, suffix, **kwargs):
     config = current_app.config
 
     base_url = config["SUPABASE_URL"]
-    api_key = config["SUPABASE_SERVICE_ROLE_KEY"]
+    secret_key = config.get("SUPABASE_SECRET_KEY", "")
+    legacy_key = config.get("SUPABASE_SERVICE_ROLE_KEY", "")
+
+    api_key = secret_key or legacy_key
 
     if not base_url.startswith("https://") or not api_key:
         raise StorageError("Object storage is not configured.")
 
+    if secret_key and not secret_key.startswith("sb_secret_"):
+        raise StorageError("Invalid Supabase secret key.")
+
+    headers = dict(kwargs.pop("headers", {}))
+
+    # Prevent callers from overriding storage credentials.
     headers = {
-        "Authorization": f"Bearer {api_key}",
-        "apikey": api_key,
+        name: value
+        for name, value in headers.items()
+        if name.lower() not in {"authorization", "apikey"}
     }
 
-    headers.update(kwargs.pop("headers", {}))
+    headers["apikey"] = api_key
+
+    # Modern secret keys are not JWT bearer tokens.
+    # Legacy compatibility is retained during migration.
+    if not secret_key:
+        headers["Authorization"] = f"Bearer {api_key}"
 
     try:
         return requests.request(

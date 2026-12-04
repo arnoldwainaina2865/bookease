@@ -72,6 +72,10 @@ class Config:
         "SUPABASE_URL", ""
     ).strip().rstrip("/")
 
+    SUPABASE_SECRET_KEY = os.getenv(
+        "SUPABASE_SECRET_KEY", ""
+    ).strip()
+
     SUPABASE_SERVICE_ROLE_KEY = os.getenv(
         "SUPABASE_SERVICE_ROLE_KEY", ""
     ).strip()
