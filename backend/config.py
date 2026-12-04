@@ -129,6 +129,10 @@ class Config:
         "RESEND_API_KEY", ""
     ).strip()
 
+    BREVO_API_KEY = os.getenv(
+        "BREVO_API_KEY", ""
+    ).strip()
+
     EMAIL_FROM = os.getenv(
         "EMAIL_FROM", ""
     ).strip()

@@ -136,14 +136,14 @@ def validate_configuration(app):
         )
 
     # Production transactional email.
-    if app.config.get("EMAIL_BACKEND") != "resend":
+    if app.config.get("EMAIL_BACKEND") != "brevo":
         errors.append(
-            "Production EMAIL_BACKEND must be resend."
+            "Production EMAIL_BACKEND must be brevo."
         )
 
-    if not app.config.get("RESEND_API_KEY"):
+    if not app.config.get("BREVO_API_KEY"):
         errors.append(
-            "RESEND_API_KEY is required."
+            "BREVO_API_KEY is required."
         )
 
     if not app.config.get("EMAIL_FROM"):

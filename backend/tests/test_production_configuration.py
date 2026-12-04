@@ -19,8 +19,8 @@ def production_app():
         SUPABASE_URL="https://storage.example",
         SUPABASE_SERVICE_ROLE_KEY="test-storage-key",
         SUPABASE_STORAGE_BUCKET="bookease-images",
-        EMAIL_BACKEND="resend",
-        RESEND_API_KEY="test-email-key",
+        EMAIL_BACKEND="brevo",
+        BREVO_API_KEY="test-email-key",
         EMAIL_FROM="BookEase <hello@example.com>",
         DEBUG=False,
         SECRET_KEY="a" * 64,
@@ -218,7 +218,8 @@ def test_authorized_cors_preflight(client):
         ("SUPABASE_SERVICE_ROLE_KEY", ""),
         ("SUPABASE_STORAGE_BUCKET", "../private"),
         ("EMAIL_BACKEND", "smtp"),
-        ("RESEND_API_KEY", ""),
+        ("EMAIL_BACKEND", "resend"),
+        ("BREVO_API_KEY", ""),
         ("EMAIL_FROM", ""),
     ]
 )
