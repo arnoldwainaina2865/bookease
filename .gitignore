@@ -74,3 +74,6 @@ Desktop.ini
 # Temporary files
 *.tmp
 *.bak
+
+# Cloud environment credentials
+.env.cloud

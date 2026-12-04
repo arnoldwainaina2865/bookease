@@ -94,6 +94,7 @@ def upload_image(namespace, filename, data):
         headers={
             "Content-Type": "image/webp",
             "x-upsert": "false",
+            "Cache-Control": "max-age=0",
         },
         data=data,
     )
@@ -112,6 +113,7 @@ def download_image(namespace, filename):
     response = storage_request(
         "GET",
         f"object/authenticated/{bucket_name()}/{key}",
+        headers={"Cache-Control": "no-cache"},
         stream=True,
     )
 
@@ -126,7 +128,10 @@ def download_image(namespace, filename):
             except ValueError:
                 error = {}
 
-            if str(error.get("statusCode")) == "404":
+            if (
+                isinstance(error, dict)
+                and str(error.get("statusCode")) == "404"
+            ):
                 return None
 
         if response.status_code != 200:
@@ -170,5 +175,29 @@ def delete_image(namespace, filename):
 
     if not 200 <= response.status_code < 300:
         raise StorageError("Unable to delete image.")
+
+    try:
+        deleted = response.json()
+    except ValueError:
+        raise StorageError(
+            "Invalid storage deletion response."
+        ) from None
+
+    if not isinstance(deleted, list):
+        raise StorageError(
+            "Invalid storage deletion response."
+        )
+
+    if not deleted:
+        return False
+
+    if not any(
+        isinstance(item, dict)
+        and item.get("name") == key
+        for item in deleted
+    ):
+        raise StorageError(
+            "Storage deletion could not be confirmed."
+        )
 
     return True
