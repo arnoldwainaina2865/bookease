@@ -1,215 +1,151 @@
+<div align="center">
+
 # BookEase
 
-A full-stack service booking and appointment management platform that connects customers with service providers through a centralized digital workspace.
+### Discover. Book. Experience.
 
-BookEase simplifies appointment scheduling, service discovery, business management, and booking administration while providing dedicated experiences for customers and service providers.
+A full-stack service discovery and appointment management platform connecting customers with local businesses.
 
-## Project Overview
+![React](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.1-234e3d?logo=flask)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?logo=postgresql&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-0891b2?logo=tailwindcss&logoColor=white)
+![Deployment](https://img.shields.io/badge/Deployment-Live-234e3d)
 
-Many service-based businesses rely on phone calls, messaging applications, and manual appointment records to manage bookings. These processes can lead to scheduling conflicts, inefficient communication, and poor customer experiences.
+**[Live application](https://bookease-eta-pink.vercel.app) · [Engineering case study](https://medium.com/@arnoldwainaina766/building-bookease-from-concept-to-a-production-deployed-service-booking-platform-5896a0a9c0bc) · [Getting started](#getting-started)**
 
-BookEase addresses these challenges by providing a digital platform where customers can discover services, view available appointment slots, and manage bookings, while service providers can organize their services, customers, schedules, and business operations.
+</div>
 
-## Key Features
+![BookEase landing page](docs/images/landing-hero.png)
 
-### Authentication and Authorization
+## Overview
 
-- Unified authentication interface.
-- Customer and service provider registration.
-- Secure password hashing using Bcrypt.
-- JWT-based authentication.
-- Role-based access control.
-- Protected frontend routes and backend API endpoints.
-- Role-specific dashboard navigation.
+Service-based businesses often manage appointments through phone calls, messaging applications and manual records. This can create scheduling conflicts and fragmented customer experiences.
 
-### Customer Workspace
+BookEase brings service discovery, appointment scheduling and business management into one platform. Built as a full-stack engineering project, it explores practical challenges in relational modelling, authorization, scheduling, application security, testing and cloud deployment.
 
-- Dedicated customer dashboard.
-- Browse available services and service providers.
-- View service descriptions, prices, and durations.
-- Select appointment dates and available time slots.
-- Submit booking requests with optional notes.
-- Track appointment statuses.
-- Cancel eligible appointments.
-- View booking history.
+The deployed application is a portfolio demonstration, not a claim of commercial adoption. Sample businesses, bookings and analytics are demonstration data.
 
-### Service Provider Workspace
+## Core capabilities
 
-- Dedicated business dashboard.
-- Monitor booking statistics and earnings.
-- Create, update, activate, and deactivate services.
-- View and manage customer booking requests.
-- Confirm, reject, and complete appointments.
-- Access customer profiles and booking histories.
-- Configure weekly business hours.
-- View booking activity timelines.
-
-### Appointment Scheduling
-
-- Dynamic appointment availability.
-- Service duration-based scheduling.
-- Business hours validation.
-- Existing booking overlap checks.
-- Automatic exclusion of past appointment slots.
-- Availability updates following booking cancellations.
-- Support for provider-specific working schedules.
-- East Africa Time (Africa/Nairobi) scheduling.
-
-### Booking Lifecycle
-
-Appointments can transition through the following statuses:
-
-- Pending
-- Confirmed
-- Completed
-- Cancelled
-- Rejected
-
-Booking activities are recorded to provide a chronological history of appointment actions.
-
-## Technology Stack
-
-### Frontend
-
-| Technology | Purpose |
+| Customer workspace | Provider workspace |
 | --- | --- |
-| React | User interface development |
-| Vite | Frontend development and build tooling |
-| JavaScript | Application logic |
-| Tailwind CSS | Styling and layout |
-| React Router | Client-side routing |
-| Axios | HTTP requests and API integration |
-| Lucide React | Interface icons |
-| Recharts | Data visualization library |
+| Discover businesses and filter services | Manage business profiles and branding |
+| Explore locations through interactive maps | Create, update and deactivate services |
+| Select available appointment slots | Configure weekly business hours |
+| Submit and manage booking requests | Confirm, reject and complete appointments |
+| Review completed appointments | View booking activity and customer history |
+| Manage profile and account security | Explore analytics and export reports |
 
-### Backend
+Shared capabilities include email/password authentication, Google authentication integration, role-based authorization, responsive layouts, light/dark themes and image processing.
 
-| Technology | Purpose |
+## Application walkthrough
+
+### Customer experience
+
+![Customer dashboard](docs/images/customer-dashboard.png)
+
+Customers discover businesses, compare services and manage appointments from a dedicated workspace.
+
+![Appointment booking](docs/images/book-appointment.png)
+
+The booking interface presents service duration, pricing, location and available appointment slots in East Africa Time.
+
+### Business management
+
+![Provider dashboard](docs/images/provider-dashboard.png)
+
+Providers manage appointments, services and customer relationships through a dedicated dashboard.
+
+![Provider analytics](docs/images/provider-analytics.png)
+
+Analytics summarize booking activity and business performance using application data.
+
+## Technology stack
+
+| Layer | Technologies |
 | --- | --- |
-| Python | Backend programming language |
-| Flask | REST API development |
-| SQLAlchemy | Object-relational mapping |
-| SQLite | Local database |
-| Flask-Migrate | Database migration management |
-| Alembic | Database schema versioning |
-| Flask-JWT-Extended | JWT authentication |
-| Flask-Bcrypt | Password hashing |
-| Flask-CORS | Cross-origin resource sharing |
-| Python-dotenv | Environment variable management |
+| Frontend | React 19, Vite 8, JavaScript, Tailwind CSS 4 |
+| Navigation and API client | React Router, Axios |
+| Visualization and maps | Recharts, Leaflet, React Leaflet, OpenStreetMap, Geoapify |
+| Backend | Python, Flask, SQLAlchemy, Flask-Migrate, Alembic |
+| Authentication | Flask-JWT-Extended, bcrypt, Google Identity integration |
+| Database | SQLite (development), PostgreSQL via Supabase (production) |
+| Media | Pillow, local filesystem or Supabase Storage |
+| Infrastructure | Vercel, Render, Gunicorn, Upstash Redis, Brevo |
+| Quality | pytest, Flask test client, Node.js test runner, ESLint |
 
-### Development Tools
-
-- Visual Studio Code
-- Git and GitHub
-- Postman
-- Windows Subsystem for Linux (WSL)
-- Ubuntu
-
-## System Architecture
-
-BookEase follows a client-server architecture with a separate frontend and backend.
+## System architecture
 
 ```mermaid
 flowchart TD
-    A[Customer] --> C[React Frontend]
-    B[Service Provider] --> C
-    C --> D[Axios API Client]
-    D --> E[Flask REST API]
-    E --> F[Authentication and Authorization]
-    F --> G[Application Logic]
-    G --> H[SQLAlchemy ORM]
-    H --> I[(SQLite Database)]
+    C[Customer] --> UI[React frontend / Vercel]
+    P[Provider] --> UI
+    UI -->|HTTPS REST API| API[Flask / Gunicorn / Render]
+    UI --> MAP[Geoapify and map services]
+    UI --> GOOGLE[Google Identity]
+    API --> AUTH[Authentication and authorization]
+    AUTH --> LOGIC[Application and scheduling logic]
+    LOGIC --> ORM[SQLAlchemy]
+    ORM --> DB[(Supabase PostgreSQL)]
+    API --> REDIS[(Upstash Redis rate limiting)]
+    API --> STORAGE[Supabase object storage]
+    API --> EMAIL[Brevo email API]
+    API -->|Verify identity tokens| GOOGLE
 ```
 
-The React frontend handles user interactions and communicates with the Flask backend through REST API endpoints.
+The frontend and backend are independently deployed. The backend enforces access control and business rules, while the frontend manages presentation and interaction. Environment-specific configuration allows local development without requiring the production database or storage services.
 
-The backend handles authentication, authorization, business logic, appointment validation, and database operations.
+## Database design
 
-## Database Design
-
-The application uses a relational database with the following primary entities:
-
-| Entity | Description |
-| --- | --- |
-| Users | Customer and provider accounts |
-| Providers | Business profiles and provider information |
-| Services | Services offered by providers |
-| Bookings | Customer appointment records |
-| Booking Activities | Chronological booking activity records |
-| Provider Business Hours | Weekly provider working schedules |
-| Reviews | Database model for future review functionality |
-
-Database schema changes are managed using Alembic migrations.
-
-## Appointment Workflow
+The following simplified ERD highlights the core domain relationships; it is not a complete column-level schema.
 
 ```mermaid
-flowchart TD
-    A[Customer selects service] --> B[Select appointment date]
-    B --> C[Choose available time]
-    C --> D[Submit booking request]
-    D --> E[Pending]
-    E --> F[Confirmed]
-    E --> G[Rejected]
-    E --> H[Cancelled]
-    F --> I[Completed]
-    F --> H
+erDiagram
+    USERS ||--o| PROVIDERS : owns
+    USERS ||--o{ BOOKINGS : makes
+    PROVIDERS ||--o{ SERVICES : offers
+    PROVIDERS ||--o{ BOOKINGS : receives
+    PROVIDERS ||--o{ PROVIDER_BUSINESS_HOURS : configures
+    SERVICES ||--o{ BOOKINGS : booked_for
+    BOOKINGS ||--o{ BOOKING_ACTIVITIES : records
+    USERS ||--o{ BOOKING_ACTIVITIES : performs
+    BOOKINGS ||--o| REVIEWS : receives
 ```
 
-The backend validates booking requests before storing them, including service availability, appointment duration, business hours where configured, and existing appointment conflicts.
+Additional security-related models support password reset tokens, revoked JWTs and Google authentication challenges. Alembic migrations manage schema evolution.
 
-## REST API
+## Appointment scheduling and lifecycle
 
-### Authentication
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: Customer submits request
+    Pending --> Confirmed: Provider confirms
+    Pending --> Rejected: Provider rejects
+    Pending --> Cancelled: Customer cancels
+    Confirmed --> Cancelled: Eligible cancellation
+    Confirmed --> Completed: Appointment end time passed
+    Completed --> [*]
+    Rejected --> [*]
+    Cancelled --> [*]
+```
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| POST | /api/auth/register | Register an account |
-| POST | /api/auth/login | Authenticate a user |
-| GET | /api/auth/me | Retrieve authenticated user |
+Scheduling considers provider business hours, service duration, future appointment times and overlapping pending or confirmed bookings. Times are presented in Africa/Nairobi and normalized to UTC for backend operations. Booking actions are recorded in an activity timeline. Cancellation eligibility and completion rules are enforced on the backend.
 
-### Public Services
+## Security and reliability
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | /api/services/ | Retrieve available services |
-| GET | /api/services/:id/availability | Retrieve available appointment slots |
+- Password hashing with bcrypt and JWT-based authentication.
+- Role-based access control and resource ownership checks.
+- Token revocation and session invalidation mechanisms.
+- Expiring password reset tokens and Google identity token validation.
+- Request validation, configurable CORS and Redis-backed rate limiting in production.
+- Image type and size validation, image re-encoding and private object storage.
+- Environment-based secrets and production configuration validation.
+- Database locking for selected critical operations and booking conflict checks.
 
-### Customer Endpoints
+These measures are implemented safeguards, not a formal security audit or a guarantee against every concurrency or security failure.
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | /api/customer/profile | Retrieve customer profile |
-| PUT | /api/customer/profile | Update customer profile |
-| GET | /api/customer/bookings | Retrieve customer bookings |
-| POST | /api/customer/bookings | Create an appointment |
-| PATCH | /api/customer/bookings/:id/cancel | Cancel an appointment |
-
-### Provider Endpoints
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | /api/provider/dashboard | Retrieve dashboard statistics |
-| GET | /api/provider/profile | Retrieve business profile |
-| PUT | /api/provider/profile | Update business profile |
-| GET | /api/provider/services | Retrieve provider services |
-| POST | /api/provider/services | Create a service |
-| PUT | /api/provider/services/:id | Update a service |
-| DELETE | /api/provider/services/:id | Deactivate a service |
-| GET | /api/provider/bookings | Retrieve bookings |
-| GET | /api/provider/bookings/:id | Retrieve booking details |
-| PATCH | /api/provider/bookings/:id/confirm | Confirm a booking |
-| PATCH | /api/provider/bookings/:id/reject | Reject a booking |
-| PATCH | /api/provider/bookings/:id/complete | Complete a booking |
-| GET | /api/provider/bookings/:id/activities | Retrieve booking activity |
-| GET | /api/provider/customers | Retrieve customers |
-| GET | /api/provider/customers/:id | Retrieve customer details |
-| GET | /api/provider/business-hours | Retrieve business hours |
-| PUT | /api/provider/business-hours | Update business hours |
-
-Protected endpoints require a valid JWT access token and the appropriate user role.
-
-## Project Structure
+## Repository structure
 
 ```text
 bookease/
@@ -218,227 +154,191 @@ bookease/
 │   │   ├── middleware/
 │   │   ├── models/
 │   │   ├── routes/
-│   │   ├── __init__.py
-│   │   └── extensions.py
+│   │   └── services/
 │   ├── migrations/
+│   ├── tests/
 │   ├── .env.example
 │   ├── config.py
+│   ├── gunicorn.conf.py
 │   ├── requirements.txt
+│   ├── requirements-dev.txt
 │   ├── run.py
-│   └── seed_services.py
+│   ├── seed_services.py
+│   └── wsgi.py
 ├── frontend/
 │   ├── public/
 │   ├── src/
-│   │   ├── assets/
 │   │   ├── components/
 │   │   ├── pages/
-│   │   │   ├── auth/
-│   │   │   ├── customer/
-│   │   │   └── provider/
-│   │   ├── services/
-│   │   ├── App.jsx
-│   │   └── main.jsx
+│   │   └── services/
+│   ├── tests/
+│   ├── .env.example
 │   ├── package.json
-│   ├── package-lock.json
-│   └── vite.config.js
-├── .gitignore
+│   └── vercel.json
+├── docs/images/
 └── README.md
 ```
 
-## Getting Started
+## Getting started
 
 ### Prerequisites
 
-Ensure the following tools are installed:
+Use Python 3.14 and Node.js 24 (the development environment used for this project), npm and Git. Commands below target Linux, macOS or WSL. Repository access is required if the repository is private.
 
-- Python
-- Node.js compatible with the project's Vite version
-- npm
-- Git
-
-### 1. Clone the Repository
+### Backend
 
 ```bash
 git clone https://github.com/arnoldwainaina2865/bookease.git
-cd bookease
-```
-
-Repository access is required while the repository is private.
-
-### 2. Backend Setup
-
-Navigate to the backend directory.
-
-```bash
-cd backend
-```
-
-Create and activate a Python virtual environment.
-
-```bash
+cd bookease/backend
 python3 -m venv venv
 source venv/bin/activate
-```
-
-Install the backend dependencies.
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Environment Configuration
-
-Create a local environment configuration file.
-
-```bash
+python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Generate a secure random secret.
+Generate two independent secrets by running the following command twice:
 
 ```bash
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Run the command twice to generate independent values for the Flask secret key and JWT secret key.
+Edit `backend/.env` using the generated secrets and local settings:
 
-Update the `.env` file with the generated values.
-
-```env
-SECRET_KEY=your_generated_flask_secret
-JWT_SECRET_KEY=your_generated_jwt_secret
+```dotenv
+APP_ENV=development
+SECRET_KEY=replace_with_first_generated_secret
+JWT_SECRET_KEY=replace_with_second_generated_secret
 DATABASE_URL=sqlite:///bookease.db
+FRONTEND_URL=http://localhost:5173
+CORS_ORIGINS=http://localhost:5173,http://localhost:5174
+STORAGE_BACKEND=local
+RATELIMIT_STORAGE_URI=memory://
+EMAIL_BACKEND=smtp
 ```
 
-Replace the placeholder values with your generated secrets.
-
-Never commit the `.env` file or expose secret keys.
-
-### 4. Initialize the Database
-
-Apply the existing database migrations.
+Keep the remaining example settings as appropriate. Configure SMTP separately to test email delivery. Never use production credentials for local tests.
 
 ```bash
 flask --app run.py db upgrade
-```
-
-Optionally populate the database with a sample provider and services.
-
-```bash
+# Optional: create sample services and a provider account
 python seed_services.py
-```
-
-The seed script securely prompts for a password when creating a new sample provider account.
-
-### 5. Start the Backend
-
-```bash
 python run.py
 ```
 
-The local backend API runs at:
+API: `http://127.0.0.1:5000/api`
 
-```text
-http://127.0.0.1:5000/api
-```
+### Frontend
 
-### 6. Frontend Setup
-
-Open a separate terminal and navigate to the frontend directory.
+In a second terminal, from the repository root:
 
 ```bash
-cd bookease/frontend
-```
-
-Install dependencies.
-
-```bash
+cd frontend
 npm ci
+cp .env.example .env.local
 ```
 
-Start the development server.
+Set `VITE_API_BASE_URL=http://127.0.0.1:5000/api` in `.env.local`. Configure the optional Google client ID and Geoapify key for the corresponding integrations. The Google client ID must match the backend configuration and the local frontend origin must be authorized.
 
 ```bash
 npm run dev
 ```
 
-Open the local URL displayed by Vite, typically:
+Open the URL displayed by Vite, normally `http://localhost:5173`.
 
-```text
-http://localhost:5173
-```
+### Environment configuration
 
-### 7. Build the Frontend
+| Variable | Purpose |
+| --- | --- |
+| `SECRET_KEY`, `JWT_SECRET_KEY` | Independent backend secrets |
+| `APP_ENV`, `DATABASE_URL` | Environment and database selection |
+| `FRONTEND_URL`, `CORS_ORIGINS` | Frontend links and allowed origins |
+| `GOOGLE_CLIENT_ID` | Backend Google token audience |
+| `RATELIMIT_STORAGE_URI` | Memory or Redis rate-limit storage |
+| `STORAGE_BACKEND` | Local or Supabase storage |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET` | Server-side object storage configuration |
+| `EMAIL_BACKEND`, `BREVO_API_KEY`, `EMAIL_FROM` | Production email configuration |
+| `VITE_API_BASE_URL` | Frontend API endpoint |
+| `VITE_GOOGLE_CLIENT_ID`, `VITE_GEOAPIFY_API_KEY` | Browser integration configuration |
 
-To generate a frontend production build:
+See the tracked `.env.example` files for additional settings. Vite variables are exposed to the browser; never place backend secrets in them.
 
-```bash
-npm run build
-```
+## REST API overview
 
-## Security Practices
+Selected endpoints (not an exhaustive API specification):
 
-The application currently implements:
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | Health check |
+| POST | `/api/auth/register` | Register account |
+| POST | `/api/auth/login` | Authenticate account |
+| GET | `/api/auth/me` | Current user |
+| GET | `/api/services/` | Discover services |
+| GET | `/api/services/providers` | Discover businesses |
+| GET | `/api/services/:id/availability` | Available appointment slots |
+| GET / POST | `/api/customer/bookings` | List or create bookings |
+| PATCH | `/api/customer/bookings/:id/cancel` | Cancel eligible booking |
+| GET | `/api/provider/dashboard` | Dashboard statistics |
+| GET / POST | `/api/provider/services` | List or create services |
+| PUT / DELETE | `/api/provider/services/:id` | Update or deactivate service |
+| GET | `/api/provider/bookings` | Manage bookings |
+| PATCH | `/api/provider/bookings/:id/confirm` | Confirm booking |
+| PATCH | `/api/provider/bookings/:id/reject` | Reject booking |
+| PATCH | `/api/provider/bookings/:id/complete` | Complete booking |
+| GET | `/api/provider/bookings/:id/activities` | Booking history |
+| GET / PUT | `/api/provider/business-hours` | Manage working hours |
+| GET | `/api/provider/customers` | Customer directory |
 
-- Bcrypt password hashing.
-- JWT-based authentication.
-- Role-based access control.
-- Provider-specific resource access.
-- Customer-specific booking access.
-- Environment-based secret configuration.
-- Backend request validation.
-- Booking conflict detection.
-- Git exclusion rules for private configuration and local databases.
-
-Additional security hardening and automated security testing are planned before production deployment.
-
-## Application Screenshots
-
-Application screenshots will be added after the final user interface refinement.
-
-Planned screenshots include:
-
-- Unified authentication page.
-- Service provider dashboard.
-- Service management workspace.
-- Customer management workspace.
-- Provider business hours settings.
-- Customer dashboard.
-- Dynamic appointment booking interface.
-- Customer booking history.
+Protected endpoints require `Authorization: Bearer <access_token>` and the appropriate role. Replace `:id` with the relevant numeric resource ID.
 
 ## Testing
 
-Core application workflows have been tested manually using the local application, API requests, and Flask's test client.
+The backend includes automated tests for authentication, authorization, password recovery, account closure, token revocation, marketplace queries, reviews, analytics, media storage and production configuration. Frontend tests cover session handling.
 
-An automated test suite is planned to improve regression testing, reliability, and coverage.
+From `backend/` with the virtual environment active and local configuration selected:
 
-## Future Improvements
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
 
-- Automated backend and frontend testing.
-- Concurrency-safe appointment booking.
-- PostgreSQL integration for production.
-- Environment-based frontend API configuration.
-- Responsive and accessibility improvements.
-- Email and SMS appointment notifications.
-- Customer reviews and ratings.
-- Online payment integration.
-- Administrative dashboard.
-- Continuous integration and deployment.
-- Production monitoring and logging.
+From `frontend/`:
 
-## Project Status
+```bash
+node --test tests/sessionService.test.js
+npm run lint
+npm run build
+```
 
-BookEase is currently under active development.
+The deployed customer/provider workflows, marketplace, media, booking management, analytics, reviews, maps and responsive layouts have been manually exercised. Production email delivery and Google sign-in require separate end-to-end verification; a passing mocked integration test does not establish live delivery.
 
-The core customer and service provider workflows have been implemented. Production deployment, comprehensive automated testing, and additional security hardening remain in progress or are planned.
+## Deployment
+
+| Component | Platform |
+| --- | --- |
+| React frontend | Vercel |
+| Flask API | Render |
+| PostgreSQL and private media storage | Supabase |
+| Shared rate-limit storage | Upstash Redis |
+| Transactional email integration | Brevo |
+
+The backend runs using `gunicorn -c gunicorn.conf.py wsgi:app`. Vercel serves the frontend build and rewrites client-side routes to the SPA entry point. Database migrations must be applied before deploying incompatible schema changes.
+
+The demonstration uses free-tier infrastructure, so the API may experience cold-start delays.
+
+## Lessons learned and next steps
+
+Building BookEase reinforced the importance of separating business rules from UI state, modelling relationships before implementation, protecting resources at the API boundary and treating deployment configuration as part of software engineering.
+
+Future work includes broader PostgreSQL concurrency testing, end-to-end browser automation, monitoring, appointment notifications, payment integration and accessibility improvements.
+
+## Engineering case study
+
+[Building BookEase: From Concept to a Production-Deployed Service Booking Platform](https://medium.com/@arnoldwainaina766/building-bookease-from-concept-to-a-production-deployed-service-booking-platform-5896a0a9c0bc)
+
+The article documents the architecture, implementation stages, technical challenges and lessons learned.
 
 ## Author
 
-**Arnold Mwangi Wainaina**
+**Arnold Mwangi Wainaina** — Full-Stack Software Developer
 
-Software Developer | Full-Stack Development
-
-- [GitHub](https://github.com/arnoldwainaina2865)
-- [LinkedIn](https://www.linkedin.com/in/arnoldwainaina/)
-- [Portfolio](https://arnoldwainaina2865.github.io/Personal-Portfolio/)
+[GitHub](https://github.com/arnoldwainaina2865) · [LinkedIn](https://www.linkedin.com/in/arnoldwainaina/) · [Medium](https://medium.com/@arnoldwainaina766)
